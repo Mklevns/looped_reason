@@ -165,6 +165,10 @@ def run(args) -> dict:
             torch.save(dict(weights=model.state_dict(), config=manifest["config"] | dict(seed=args.seed, steps=step)),
                        args.out / f"weights_step{step}.pt")
             mult = calls / base_calls
+            if args.skip_audit:
+                manifest["checkpoints"].append(dict(step=step, weights_sha256=digest, compute_multiplier=mult,
+                                                    wall_seconds=time.time() - t0, bce=bce.item()))
+                continue
             recs = audit(model, hook, step, splits, args, dict(
                 weights_sha256=digest, git_commit=commit, compute_multiplier=mult,
                 null_delta_swap=None, tag=args.tag, shortcut_corr_train=args.corr))
@@ -205,6 +209,7 @@ def parser() -> argparse.ArgumentParser:
                    help="weight of the progressive loss shared by every arm; 0 disables it")
     p.add_argument("--k-max", type=int, default=64)
     p.add_argument("--eval-batch", type=int, default=512, help="N_twins per evaluation split")
+    p.add_argument("--skip-audit", action="store_true", help="save checkpoints only")
     p.add_argument("--modes", nargs="+", default=list(SHORTCUT_MODES))
     p.add_argument("--split-seed", type=int, default=42)
     return p
