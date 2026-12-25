@@ -32,3 +32,6 @@ TypeError: unsupported format string passed to NoneType.__format__
 [pilot_b_fp_c95_s100] step 1333 bce=0.000 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.62 d20 neu=0.50 back neu=0.66 x1=1.00 swap=0.00 conv=0.00 sigma=4.41 rho=0.99 mult=1.05
 [pilot_b_fp_c95_s101] step 1333 bce=0.000 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.50 d20 neu=0.50 back neu=0.60 x1=1.00 swap=0.00 conv=0.00 sigma=2.47 rho=0.99 mult=1.05
 [pilot_b_fp_c95_s102] step 1333 bce=0.001 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.62 d20 neu=0.50 back neu=0.67 x1=1.00 swap=0.00 conv=0.00 sigma=2.86 rho=1.00 mult=1.05
+[pilot_b_fp_c95_s100] step 2000 bce=0.000 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.62 d20 neu=0.50 back neu=0.73 x1=1.00 swap=0.00 conv=0.00 sigma=5.49 rho=0.99 mult=1.05
+[pilot_b_fp_c95_s101] step 2000 bce=0.000 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.50 d20 neu=0.50 back neu=0.66 x1=1.00 swap=0.00 conv=0.00 sigma=2.51 rho=0.99 mult=1.05
+[pilot_b_fp_c95_s102] step 2000 bce=0.000 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.50 d20 neu=0.50 back neu=0.64 x1=1.00 swap=0.00 conv=0.00 sigma=2.89 rho=1.00 mult=1.05
