@@ -161,28 +161,47 @@ def flip_e_process(flips: torch.Tensor, delta0: float = 0.05, alpha: float = 0.0
             "log_e_viol_max": float(log_viol.max()), "status": status}
 
 
-def thesis_e_process(d_gated: Sequence[float], tau: float = 0.0, bet: float = 0.75,
-                     alpha: float = 0.05, tau_refute: float = 0.20, bet_refute: float = 1.0) -> Dict:
-    """Across-seed paired tests on d_s = delta_swap(A_s) - delta_swap(B_s), gated per seed.
+def thesis_e_process(d_gated: Sequence[float], a_valid: Optional[Sequence[bool]] = None,
+                     tau: float = 0.0, bet: float = 0.75, alpha: float = 0.05,
+                     tau_refute: float = 0.20, bet_refute: float = 1.0,
+                     b_meets_floor: bool = True, a_collapse_limit: float = 0.25) -> Dict:
+    """Across-seed paired tests on d_s = delta_swap(A_s) - delta_swap(B_s), gated per seed,
+    on the valid-A conditional estimand mu = E[d_gated | V_s = 1].
 
-      support: H0 E[d] <= tau,        E = prod (1 + bet (d_s - tau)),            bet < 1/(1+tau)
-      refute:  H0 E[d] >= tau_refute, E = prod (1 + bet_refute (tau_refute - d_s)), bet_refute < 1/(1-tau_refute)
+      support: H0 mu <= tau,        factor 1 + bet * V_s * (d_s - tau),               bet < 1/(1+tau)
+      refute:  H0 mu >= tau_refute, factor 1 + bet_refute * V_s * (tau_refute - d_s), bet_refute < 1/(1-tau_refute)
 
-    Either may stop at the first seed where its E reaches 1/alpha."""
+    V_s = 0 (Arm A non-finite or at chance) gives factor 1 in both tests: no credit either
+    way. The two nulls are disjoint, so each is run at the unsplit threshold 1/alpha.
+    Crossings are recorded at the first seed where each running product reaches 1/alpha."""
     assert 0 <= bet < 1 / (1 + tau) and 0 <= bet_refute < 1 / (1 - tau_refute)
-    thr, ls, lr, out = math.log(1 / alpha), 0.0, 0.0, {"support_at": None, "refute_at": None}
-    for s, d in enumerate(d_gated, 1):
+    a_valid = [True] * len(d_gated) if a_valid is None else list(a_valid)
+    assert len(a_valid) == len(d_gated)
+    thr, ls, lr, sup_at, ref_at = math.log(1 / alpha), 0.0, 0.0, None, None
+    for s, (d, v) in enumerate(zip(d_gated, a_valid), 1):
         assert -1 <= d <= 1
-        ls += math.log1p(bet * (d - tau))
-        lr += math.log1p(bet_refute * (tau_refute - d))
-        if out["support_at"] is None and ls >= thr:
-            out["support_at"] = s
-        if out["refute_at"] is None and lr >= thr:
-            out["refute_at"] = s
-    first = min((v, k) for k, v in out.items() if v is not None)[1] if any(out.values()) else None
-    out.update(log_e_support=ls, log_e_refute=lr, n_seeds=len(d_gated),
-               verdict={"support_at": "supported", "refute_at": "refuted", None: "inconclusive"}[first])
-    return out
+        if v:
+            ls += math.log1p(bet * (d - tau))
+            lr += math.log1p(bet_refute * (tau_refute - d))
+        if sup_at is None and ls >= thr:
+            sup_at = s
+        if ref_at is None and lr >= thr:
+            ref_at = s
+    sup, ref = sup_at is not None, ref_at is not None
+    if sup and ref:
+        verdict = "small_positive_effect" if b_meets_floor else "refuted"
+    elif sup:
+        verdict = "supported" if b_meets_floor else "inconclusive"
+    elif ref:
+        verdict = "refuted"
+    else:
+        verdict = "inconclusive"
+    n = len(d_gated)
+    collapsed = n - sum(a_valid)
+    return {"verdict": verdict, "support_at": sup_at, "refute_at": ref_at, "log_e_support": ls,
+            "log_e_refute": lr, "n_seeds": n, "n_a_collapsed": collapsed,
+            "regime_miscalibrated": bool(n and collapsed / n > a_collapse_limit),
+            "b_meets_floor": b_meets_floor}
 
 
 def gated_difference(swap_a: float, swap_b: float, b_valid: bool) -> float:

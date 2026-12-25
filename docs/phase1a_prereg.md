@@ -1,7 +1,7 @@
 # Phase 1A three-arm comparison: pre-registration
 
-**Status: DRAFT, not locked.** `thresholds_locked` stays `false` until Mike says the whole
-spec is locked. Items marked **decided** are Mike's decisions of 2026-12-25. Items marked
+**Status: DRAFT, not locked.** By Mike's instruction the spec locks when the winning Arm A
+ladder rung is recorded (see "Remaining decisions"). Until then `thresholds_locked` is `false`. Items marked **decided** are Mike's decisions of 2026-12-25. Items marked
 *proposed* still need his agreement and are collected in "Open items" at the end.
 
 Scope: Phase 1A graph reachability, weight-tied recurrence. CPU is for unit tests,
@@ -53,17 +53,18 @@ injects U at every step), progressive loss.
   against dense SVD in `tests/test_validation.py`. A result for B-Spec is therefore about
   singular-value bounds and not about an estimator that under-reports.
 - Arm BC (bounds plus swap loss) is a separate optional cell, never folded into C.
-- *Proposed* weights, to be confirmed from pilots only: `fp_weight = 1.0`,
-  `swap_weight = 1.0`, `progressive_alpha = 0.5`.
+- Weights (decided): `fp_weight = 1.0`, `swap_weight = 1.0`, `progressive_alpha = 0.5`.
 - Citation notes from the literature check (not yet confirmed by Mike): the residual
   penalty follows Viakhirev 2026 only; B-Spec is a Jacobian penalty, closer to Yang 2026
   and Bai 2021 than to Bear 2024, which normalises weights.
 
 ## 4. Training regime, splits, twins
 
-- Stress regime (decided): train shortcut correlation 0.95. The 0.5 run of each arm and
-  seed is the null reference and a sanity check, never part of the thesis test.
-- Training data: cycles family, 42 nodes, 2 to 6 hops, K log-uniform in [6, 20].
+- Stress regime (decided): the winning rung of the Arm A pilot ladder, recorded in
+  `runs/pilots/arm_a_ladder/selection.json` (train correlation, K range, progressive loss
+  on or off for all arms). The 0.5-correlation run of each arm and seed is the null
+  reference and a sanity check, never part of the thesis test.
+- Training data: cycles family, 42 nodes, 2 to 6 hops, K log-uniform in the rung's range.
 - `N_twins = 512` per evaluation split (decided).
 - Evaluation structures, all on BFS-verified matched pairs: `id`, `ood_depth_8_14`,
   `ood_depth_20`, `ood_backedges`, `ood_backedges_8_14`, `ood_size_small`. Each is crossed
@@ -75,7 +76,7 @@ injects U at every step), progressive loss.
   the bypass gate.
 - Twin = the same example with the shortcut channel inverted. The twin run uses the same
   halting rule as the main run.
-- *Proposed* step budget: see "Open items".
+- Step budget: 1,000 optimizer steps, the budget the stress-regime ladder is run at.
 
 ## 5. Controls and per-seed validity (decided)
 
@@ -95,21 +96,40 @@ a pass, so a run flagged `nonfinite`, or with state norm growing at k_max, is in
 
 ## 6. Primary thesis test: paired across seeds (decided)
 
-For each training seed s, on the same held-out twins at x_K:
+For each training seed s, on the same held-out twins at x_K with **K = 20** (K = 64 is
+reported separately as horizon extrapolation):
 
     d_s       = delta_swap(A_s) - delta_swap(B_s)
     d_s_gated = d_s             if B_s is valid
               = min(0, d_s)     otherwise
+    V_s       = 1 if A_s is finite and above chance on id/neutral, else 0
 
-    E_S = prod_s (1 + lambda_s * (d_s_gated - tau)),   tau = 0,  alpha = 0.05
+Estimand: mu = E[d_s_gated | V_s = 1]. Two e-processes over seeds, alpha = 0.05:
 
-Stop and declare support at the first S <= `S_max = 24` with E_S >= 20. Seeds are never
-dropped. Co-primary condition: mean `acc_xK` of B over all run seeds >= 0.75 on both
-id/neutral and id/inverted.
+    support (H0: mu <= 0):     E_sup = prod_s (1 + 0.75 * V_s * d_s_gated)
+    refute  (H0: mu >= 0.20):  E_ref = prod_s (1 + 1.00 * V_s * (0.20 - d_s_gated))
 
-Always reported with it: every d_s, the mean, and an exact paired sign-flip permutation
-p-value. That p-value is valid only at the fixed count S_max, not at an early stop, and is
-labelled accordingly.
+- A collapsed Arm A (V_s = 0) gives factor 1.0 in both: no credit either way. A collapsed
+  B with a valid A has d_s_gated <= 0, so it earns no support and counts toward refutation.
+- `lambda_ref = 1.00` (maximum safe bet 1.25). With no reduction it crosses at 17 seeds.
+- The two nulls are disjoint, so each runs at the unsplit threshold 20.
+- Seeds are never dropped. `S_max = 24`. Pilot seeds 100 to 102 are excluded from the sweep.
+- Regime-health guard: if Arm A collapses on more than 25% of completed sweep seeds
+  (more than 6 of 24), the stress regime is flagged as miscalibrated and no clean verdict
+  is declared.
+
+Outcome buckets:
+
+| Outcome | Condition |
+| --- | --- |
+| Supported | E_sup >= 20, E_ref < 20, and mean `acc_xK` of B >= 0.75 on id/neutral and id/inverted |
+| Refuted (mu < 0.20) | E_ref >= 20 and E_sup < 20 |
+| Small positive effect (0 < mu < 0.20) | both cross 20, and B clears the accuracy floor |
+| Inconclusive | neither crosses 20 by 24 seeds |
+
+Always reported with it: every d_s and V_s, the mean, and an exact paired sign-flip
+permutation p-value. That p-value is valid only at the fixed count S_max, not at an early
+stop, and is labelled accordingly.
 
 ## 7. Per-checkpoint audit against the cap (decided)
 
@@ -157,56 +177,34 @@ evaluated once on the final checkpoint identified by `weights_sha256`.
 | `exploratory_arms` | `["arm_b_spec"]` |
 | `reference_arm` | `arm_c` (Arm A base) |
 
-## Open items (proposed, need Mike's agreement before locking)
+## Remaining decisions (decided by Mike, 2026-12-25 15:18 PT)
 
-1. **Betting rules.** Fixed in advance, so trivially predictable:
-   thesis `lambda_s = 0.75`; cap tests at half the maximum bet,
-   `l_inv = 0.5 / (1 - delta_0)` and `l_viol = 0.5 / delta_0`.
-   Reason: these are the bets the power calculations in this thread were run at, and a
-   fixed bet cannot be tuned after seeing data.
-2. **Refutation rule.** Missing E >= 20 by 24 seeds is inconclusive, not a refutation.
-   Proposed second test in the opposite direction: H0 "mean d_s_gated >= 0.20", with
-   `E = prod (1 + 1.0 * (0.20 - d_s_gated))`, refuted at E >= 20. With no reduction at all
-   it crosses at 17 seeds. 0.20 is the smallest reduction that the 24-seed budget can
-   distinguish from zero. Running both tests at 0.05 each is stated as such.
-3. **Step budget.** Chosen from pilots on seeds 100 to 102 only, as the smallest budget in
-   {300, 1000, 2000} at which the validity floor in section 5 is reachable at all. The
-   floor itself is not changed after any arm result is seen. If no budget reaches it, the
-   training regime (not the floor) is revisited under a new draft.
-4. **Twin unit.** Positives and negatives share a graph, so the e-process unit is one
-   example per generated graph, alternating class, and stopping is checked at unit
-   boundaries only.
-5. **Weights** `fp_weight`, `swap_weight`, `progressive_alpha` (section 3).
-6. **Compute sensitivity table** (section 2).
-7. **Outcome when every arm fails the floor:** inconclusive, nothing retired.
+1. Stress regime: chosen by the Arm A pilot ladder in `runs/pilots/arm_a_ladder/PLAN.md`
+   (order and rule fixed there before any ladder run). The winning rung is recorded in
+   `runs/pilots/arm_a_ladder/selection.json`. **Recording it is what locks this spec.**
+2. Evaluation horizon: K = 20 primary, K = 64 secondary.
+3. Collapsed Arm A: neutral factor 1.0 in both tests (section 6).
+4. Bets: 0.75 for support, 1.00 for refutation, half-maximum for the cap tests
+   (`l_inv = 0.5 / 0.95`, `l_viol = 0.5 / 0.05 = 10`).
+5. Refutation test against 0.20, with the four outcome buckets (section 6).
+6. Weights: `fp_weight = 1.0`, `swap_weight = 1.0`, `progressive_alpha = 0.5`, unless the
+   selected rung turns progressive loss off for all arms. `fp_weight` is not tuned against
+   the B-FP pilot depth drop.
 
-## Pilot observations that block locking (seeds 100 to 102, CPU, labelled pilot)
+Still *proposed* and not blocking: twin unit of one example per generated graph for the
+e-process; the compute sensitivity table; a non-finite run counts as invalid.
+
+## Pilot observations that motivated the ladder (seeds 100 to 102, CPU, labelled pilot)
 
 Records: `runs/pilots/`. Three seeds, so these are indications, not results.
 
-- With the shared base stack (progressive loss), **Arm A already ignores the shortcut** at a
-  20-step evaluation horizon: id normal / neutral / inverted = 1.00 / 1.00 / 1.00, flip
-  rate 0.00, depth 8 to 14 neutral = 1.00, on 3 of 3 seeds. If this holds, d_s is about 0
-  on every seed and the thesis test has no room to move: it would come out "refuted" for a
-  reason that has nothing to do with stability bounds.
+- With the shared base stack (progressive loss), Arm A already ignores the shortcut at a
+  20-step horizon: id normal / neutral / inverted = 1.00 / 1.00 / 1.00, flip rate 0.00,
+  depth 8 to 14 neutral = 1.00, on 3 of 3 seeds.
 - At a 64-step horizon Arm A breaks down on most checkpoints (accuracy 0.50 everywhere,
   often non-finite states), while B-FP stays at 1.00 / 1.00 / 1.00 with flip rate 0.00.
-  A broken-down Arm A has a flip rate of 0, so it looks invariant.
 - B-FP is weaker than Arm A on depth 8 to 14 at 20 steps (0.50 to 0.68 against 1.00).
 - No arm converges under the RMS halting rule (rho_hat about 0.99 to 1.0 for B-FP).
-
-Consequences, all *proposed*:
-
-8. **Evaluation horizon.** "x_K" needs a fixed K. Proposed: K = 20 (top of the training
-   range) is primary, K = 64 is reported separately as horizon extrapolation.
-9. **Symmetric validity.** A seed where Arm A is non-finite or at chance on id/neutral
-   contributes d_s = 0 to the support test, and is counted and reported.
-10. **A stress regime in which the control actually takes the shortcut.** The thesis is
-    untestable unless Arm A relies on the shortcut. Proposed: pilot Arm A only, on seeds
-    100 to 102, over a small fixed ladder (correlation 0.95 / 0.99 / 1.0, K range [6, 20] /
-    [3, 8], progressive loss on / off for all arms) and pick the mildest setting where Arm
-    A's flip rate at K = 20 is at least 0.50 on 3 of 3 seeds. No B or C result is looked at
-    while choosing.
 
 ## Explanations still to be tested (not findings)
 
