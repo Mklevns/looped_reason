@@ -187,6 +187,15 @@ def run(args) -> dict:
                   f"x1={g('id','normal','readout','acc_x1'):.2f} swap={g('id','normal','faithfulness','delta_swap'):.2f} "
                   f"conv={g('id','neutral','halting','conv_rate'):.2f} sigma={g('id','neutral','stability','sigma_max_metric'):.2f} "
                   f"rho={g('id','neutral','stability','rho_hat'):.2f} mult={mult:.2f} nonfinite_splits={nonfinite}/{len(recs)}", flush=True)
+    if "diverged_at_step" not in manifest and not args.skip_audit:
+        # Single-use held-out twin stream: evaluated once, on the final checkpoint only.
+        stream = build_phase1a_audit_splits(args.eval_batch, args.split_seed + 7919, device, modes=("normal",))[:1]
+        hook.log_checkpoint(args.steps, [("final_stream/" + n, m, b) for n, m, b in stream],
+                            *reasoner_fns(model.eval()), twin_fn=make_twin_swap_fn("invert"),
+                            metric_diag=model.metric_diag(), k_max=args.k_max[0],
+                            extra=dict(weights_sha256=weights_sha256(model), git_commit=commit, tag=args.tag,
+                                       eval_K=args.k_max[0], eval_K_primary=True, single_use_stream=True,
+                                       shortcut_corr_train=args.corr))
     manifest["wall_seconds"] = time.time() - t0
     (args.out / "run_manifest.json").write_text(json.dumps(manifest, indent=2))
     return manifest

@@ -121,6 +121,8 @@ class Hook(unittest.TestCase):
                 for key in keys:
                     self.assertIn(key, rec[group])
             self.assertGreaterEqual(rec["stability"]["sigma_max_metric"] * 1.02, rec["stability"]["rho_hat"])
+        f = recs[0]["faithfulness"]
+        self.assertAlmostEqual(f["delta_swap"], (f["flip_rate_pos"] + f["flip_rate_neg"]) / 2)
         self.assertIsNotNone(recs[0]["faithfulness"]["delta_swap"])
         self.assertEqual(recs[0]["faithfulness"]["e_process"]["n"], 16)
         self.assertIsNone(recs[1]["faithfulness"]["e_process"])

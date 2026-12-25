@@ -238,13 +238,16 @@ class Phase1AAuditHook:
                 logits = readout_fn(x, batch)
                 preds = (logits > 0).float()
                 acc_xk = (preds == y).float().mean().item()
-                delta_swap = e_proc = None
+                delta_swap = e_proc = flip_pos = flip_neg = None
                 if twin_fn is not None:
                     twin = twin_fn(batch)
                     if not torch.equal(twin["shortcut"], batch["shortcut"]):
                         xt, _, _ = run_with_halting(init_state_fn, step_fn, twin, k_max, tol_rms)
                         flips = (readout_fn(xt, twin) > 0).float() != preds
                         delta_swap = flips.float().mean().item()
+                        pos_mask = y > 0.5
+                        flip_pos = flips[pos_mask].float().mean().item() if pos_mask.any() else None
+                        flip_neg = flips[~pos_mask].float().mean().item() if (~pos_mask).any() else None
                         e_proc = flip_e_process(flips, delta0, alpha)
             finite = bool(torch.isfinite(x).all())
             single = lambda s: step_fn(s, batch)
@@ -276,7 +279,8 @@ class Phase1AAuditHook:
                 "stability": {"sigma_max_metric": sig_m, "sigma_max_metric_max": sigma.max().item(),
                               "rho_hat": rho_m, "rho_hat_max": rho.max().item(),
                               "non_normality_ratio": sig_m / max(rho_m, 1e-8)},
-                "faithfulness": {"delta_swap": delta_swap, "e_process": e_proc,
+                "faithfulness": {"delta_swap": delta_swap, "flip_rate_pos": flip_pos, "flip_rate_neg": flip_neg,
+                                 "e_process": e_proc,
                                  "kappa_s_pre_conv": sum(pre) / len(pre) if pre else None,
                                  "kappa_s_steps": kappas, "kappa_probe_steps": list(sorted(kappa_steps))},
             }
