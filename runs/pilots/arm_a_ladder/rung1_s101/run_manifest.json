@@ -1,0 +1,105 @@
+{
+  "run_id": "rung1_s101",
+  "tag": "pilot",
+  "arm": "arm_a",
+  "role": "control",
+  "primary_arm_b": "arm_b_fp",
+  "exploratory_arms": [
+    "arm_b_spec"
+  ],
+  "reference_arm": "arm_c",
+  "constants": {
+    "alpha": 0.05,
+    "tau": 0.0,
+    "S_max": 24,
+    "delta_0": 0.05,
+    "N_twins": 512,
+    "acc_floor_neutral_inv": 0.75,
+    "bypass_gap_floor": 0.15,
+    "joint_conv_floor": 0.5
+  },
+  "arm_specs": {
+    "a": "BCE only, all parameters",
+    "b_spec": "phi: BCE + 0.5*mean(res^2); psi+metric: hinge(sigma_max - 0.78)^2, 10 alternating power iterations",
+    "b_fp": "BCE + 1.0*mean((step(x_K)-x_K)^2), all parameters",
+    "c": "a + 1.0*mean((sigmoid(l)-sigmoid(l_twin))^2), twin = shortcut inverted"
+  },
+  "thresholds_locked": false,
+  "prereg": "docs/phase1a_prereg.md",
+  "git_commit": "f5deee2ede4d6192f148d706e56d4b6423a06a2e",
+  "seed": 101,
+  "train_seed": 102,
+  "probe_seed": 104,
+  "split_seed": 42,
+  "null_split_id": "same arm and seed trained at shortcut_corr=0.5",
+  "compute_match_mode": "equal optimizer steps; compute_multiplier = step_fn-equivalent calls per optimizer step relative to arm a",
+  "config": {
+    "steps": 1000,
+    "batch": 64,
+    "nodes": 42,
+    "hops": [
+      2,
+      6
+    ],
+    "family": "cycles",
+    "shortcut_corr": 0.99,
+    "k_range": [
+      6,
+      20
+    ],
+    "rho": 0.78,
+    "fp_weight": 1.0,
+    "swap_weight": 1.0,
+    "progressive_alpha": 0.5,
+    "k_max_eval": 64,
+    "lr_phi": 0.003,
+    "lr_psi": 0.002,
+    "width": 32,
+    "clip": 1.0
+  },
+  "env": {
+    "torch": "2.16.0+cu132",
+    "device": "cpu",
+    "python": "3.13.18",
+    "gpu": null
+  },
+  "initial_weights_sha256": "ed24be2601947d913f13002b1a550249d28eb8f6987bb3e1d76db4d51aa52f5f",
+  "checkpoints": [
+    {
+      "step": 167,
+      "weights_sha256": "f44936179612c949c10c0746b72a320940c76a97273aed830f56b968cb0bcc23",
+      "compute_multiplier": 1.0,
+      "wall_seconds": 41.58848428726196,
+      "bce": 0.08603210002183914
+    },
+    {
+      "step": 300,
+      "weights_sha256": "f29694482fcaff9716407a77d3aa7cfe470d1654645e3c6b54a10d83f7beb97a",
+      "compute_multiplier": 1.0,
+      "wall_seconds": 76.22137546539307,
+      "bce": 0.08132839947938919
+    },
+    {
+      "step": 333,
+      "weights_sha256": "067530b65f4d81074153b1fd3e85d0e5d26564b256fae13b76cb799a058d9804",
+      "compute_multiplier": 1.0,
+      "wall_seconds": 84.46046710014343,
+      "bce": 0.09174145013093948
+    },
+    {
+      "step": 667,
+      "weights_sha256": "00a14a25db6fa57b5987c86af063c9d4fe4058dac1b2780176df91a2ff5c0e9b",
+      "compute_multiplier": 1.0,
+      "wall_seconds": 174.35990381240845,
+      "bce": 0.1386355608701706
+    },
+    {
+      "step": 1000,
+      "weights_sha256": "5d6332b181c0bc909ac54deec6222c7f21acc7405d1c1952e0faf0bb1d42327b",
+      "compute_multiplier": 1.0,
+      "wall_seconds": 257.13052010536194,
+      "bce": 0.07872287929058075
+    }
+  ],
+  "wall_seconds": 257.1305310726166
+}

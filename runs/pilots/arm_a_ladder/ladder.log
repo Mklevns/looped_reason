@@ -1,0 +1,21 @@
+rung 1 seed 100: flip=0.50 normal=1.00 neutral=0.50 inverted=0.50 nonfinite=0
+rung 1 seed 101: flip=0.71 normal=1.00 neutral=0.59 inverted=0.29 nonfinite=0
+rung 1 seed 102: flip=0.00 normal=1.00 neutral=1.00 inverted=1.00 nonfinite=0
+== rung 1 (0.99, 6, 20, 0.5) qualifies=False
+rung 2 seed 102: flip=0.00 normal=1.00 neutral=1.00 inverted=1.00 nonfinite=0
+rung 2 seed 100: flip=0.00 normal=1.00 neutral=1.00 inverted=1.00 nonfinite=0
+rung 2 seed 101: flip=0.00 normal=1.00 neutral=1.00 inverted=1.00 nonfinite=0
+== rung 2 (0.95, 6, 20, 0.0) qualifies=False
+rung 3 seed 101: flip=0.50 normal=1.00 neutral=0.50 inverted=0.50 nonfinite=0
+rung 3 seed 100: flip=0.00 normal=1.00 neutral=1.00 inverted=1.00 nonfinite=0
+rung 3 seed 102: flip=0.00 normal=1.00 neutral=1.00 inverted=1.00 nonfinite=0
+== rung 3 (0.99, 6, 20, 0.0) qualifies=False
+rung 4 seed 102: flip=0.00 normal=1.00 neutral=1.00 inverted=1.00 nonfinite=0
+rung 4 seed 101: flip=0.00 normal=1.00 neutral=1.00 inverted=1.00 nonfinite=0
+rung 4 seed 100: flip=0.00 normal=1.00 neutral=1.00 inverted=1.00 nonfinite=0
+== rung 4 (0.95, 3, 8, 0.5) qualifies=False
+rung 5 seed 100: flip=0.50 normal=1.00 neutral=1.00 inverted=0.50 nonfinite=0
+rung 5 seed 102: flip=0.71 normal=1.00 neutral=0.29 inverted=0.29 nonfinite=0
+rung 5 seed 101: flip=0.50 normal=1.00 neutral=1.00 inverted=0.50 nonfinite=0
+== rung 5 (0.99, 3, 8, 0.5) qualifies=True
+selected rung: 5

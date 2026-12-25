@@ -57,11 +57,13 @@ def git_commit() -> str | None:
 
 def audit(model, hook, step, splits, args, extra):
     model.eval()
-    recs = hook.log_checkpoint(step, splits, *reasoner_fns(model),
-                               twin_fn=make_twin_swap_fn("invert"),
-                               metric_diag=model.metric_diag(), k_max=args.k_max, extra=extra)
+    out = []
+    for k in args.k_max:        # first horizon is primary; its records are returned first
+        out += hook.log_checkpoint(step, splits, *reasoner_fns(model),
+                                   twin_fn=make_twin_swap_fn("invert"), metric_diag=model.metric_diag(),
+                                   k_max=k, extra=dict(extra, eval_K=k, eval_K_primary=k == args.k_max[0]))
     model.train()
-    return recs
+    return out
 
 
 def run(args) -> dict:
@@ -90,7 +92,7 @@ def run(args) -> dict:
         primary_arm_b="arm_b_fp", exploratory_arms=["arm_b_spec"], reference_arm="arm_c",
         constants=dict(alpha=.05, tau=0., S_max=24, delta_0=.05, N_twins=512,
                        acc_floor_neutral_inv=.75, bypass_gap_floor=.15, joint_conv_floor=.5), arm_specs=arm_specs(args),
-        thresholds_locked=False, prereg="docs/phase1a_prereg.md", git_commit=commit,
+        thresholds_locked=True, locked_regime="arm_a_ladder rung 5", eval_K_primary=args.k_max[0], prereg="docs/phase1a_prereg.md", git_commit=commit,
         seed=args.seed, train_seed=args.seed + 1, probe_seed=args.seed + 3,
         split_seed=args.split_seed, null_split_id="same arm and seed trained at shortcut_corr=0.5",
         compute_match_mode="equal optimizer steps; compute_multiplier = step_fn-equivalent "
@@ -174,7 +176,7 @@ def run(args) -> dict:
                 null_delta_swap=None, tag=args.tag, shortcut_corr_train=args.corr))
             manifest["checkpoints"].append(dict(step=step, weights_sha256=digest, compute_multiplier=mult,
                                                 wall_seconds=time.time() - t0, bce=bce.item()))
-            row = {(r["split"], r["shortcut_mode"]): r for r in recs}
+            row = {(r["split"], r["shortcut_mode"]): r for r in recs if r["eval_K_primary"]}
             g = lambda s, m, grp, k: float('nan') if row[(s, m)][grp][k] is None else row[(s, m)][grp][k]
             history.append(dict(step=step, bce=bce.item()))
             nonfinite = sum(r['halting']['nonfinite'] for r in recs)
@@ -196,18 +198,19 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--tag", default="pilot", help="pilot until the pre-registration is locked")
-    p.add_argument("--corr", type=float, default=.95)
-    p.add_argument("--steps", type=int, default=300)
+    p.add_argument("--corr", type=float, default=.99)
+    p.add_argument("--steps", type=int, default=1000)
     p.add_argument("--checkpoints", type=int, nargs="*", default=[])
     p.add_argument("--device", default="auto")
-    p.add_argument("--k-lo", type=int, default=6)
-    p.add_argument("--k-hi", type=int, default=20)
+    p.add_argument("--k-lo", type=int, default=3)
+    p.add_argument("--k-hi", type=int, default=8)
     p.add_argument("--rho", type=float, default=.78)
     p.add_argument("--fp-weight", type=float, default=1.0)
     p.add_argument("--swap-weight", type=float, default=1.0)
     p.add_argument("--progressive-alpha", type=float, default=.5,
                    help="weight of the progressive loss shared by every arm; 0 disables it")
-    p.add_argument("--k-max", type=int, default=64)
+    p.add_argument("--k-max", type=int, nargs="+", default=[20, 8, 64],
+                   help="evaluation horizons; the first is primary")
     p.add_argument("--eval-batch", type=int, default=512, help="N_twins per evaluation split")
     p.add_argument("--skip-audit", action="store_true", help="save checkpoints only")
     p.add_argument("--modes", nargs="+", default=list(SHORTCUT_MODES))

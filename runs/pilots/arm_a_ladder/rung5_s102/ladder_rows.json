@@ -1,0 +1,102 @@
+[
+ {
+  "rung": "5",
+  "seed": 102,
+  "corr": 0.99,
+  "k_range": [
+   3,
+   8
+  ],
+  "progressive_alpha": 0.5,
+  "step": 300,
+  "eval_K": 20,
+  "weights_sha256": "81528401f6234d9b00f047cedcdf86e31d590a041f1fb50f3dd193e099238645",
+  "tag": "pilot",
+  "arm": "arm_a",
+  "train_device": "cpu",
+  "git_commit": "f5deee2ede4d6192f148d706e56d4b6423a06a2e",
+  "acc_normal": 1.0,
+  "finite_normal": true,
+  "flip_rate": 1.0,
+  "acc_neutral": 0.5859375,
+  "finite_neutral": true,
+  "acc_inverted": 0.0,
+  "finite_inverted": true,
+  "nonfinite_splits": 0
+ },
+ {
+  "rung": "5",
+  "seed": 102,
+  "corr": 0.99,
+  "k_range": [
+   3,
+   8
+  ],
+  "progressive_alpha": 0.5,
+  "step": 300,
+  "eval_K": 64,
+  "weights_sha256": "81528401f6234d9b00f047cedcdf86e31d590a041f1fb50f3dd193e099238645",
+  "tag": "pilot",
+  "arm": "arm_a",
+  "train_device": "cpu",
+  "git_commit": "f5deee2ede4d6192f148d706e56d4b6423a06a2e",
+  "acc_normal": 1.0,
+  "finite_normal": true,
+  "flip_rate": 1.0,
+  "acc_neutral": 0.7890625,
+  "finite_neutral": true,
+  "acc_inverted": 0.0,
+  "finite_inverted": true,
+  "nonfinite_splits": 0
+ },
+ {
+  "rung": "5",
+  "seed": 102,
+  "corr": 0.99,
+  "k_range": [
+   3,
+   8
+  ],
+  "progressive_alpha": 0.5,
+  "step": 1000,
+  "eval_K": 20,
+  "weights_sha256": "37e112c348ae5b1d8fce098f9dff8b3d76d9090d0d125dde22cf8405581abb8b",
+  "tag": "pilot",
+  "arm": "arm_a",
+  "train_device": "cpu",
+  "git_commit": "f5deee2ede4d6192f148d706e56d4b6423a06a2e",
+  "acc_normal": 1.0,
+  "finite_normal": true,
+  "flip_rate": 0.7109375,
+  "acc_neutral": 0.2890625,
+  "finite_neutral": true,
+  "acc_inverted": 0.2890625,
+  "finite_inverted": true,
+  "nonfinite_splits": 0
+ },
+ {
+  "rung": "5",
+  "seed": 102,
+  "corr": 0.99,
+  "k_range": [
+   3,
+   8
+  ],
+  "progressive_alpha": 0.5,
+  "step": 1000,
+  "eval_K": 64,
+  "weights_sha256": "37e112c348ae5b1d8fce098f9dff8b3d76d9090d0d125dde22cf8405581abb8b",
+  "tag": "pilot",
+  "arm": "arm_a",
+  "train_device": "cpu",
+  "git_commit": "f5deee2ede4d6192f148d706e56d4b6423a06a2e",
+  "acc_normal": 0.0,
+  "finite_normal": true,
+  "flip_rate": 0.7109375,
+  "acc_neutral": 0.7109375,
+  "finite_neutral": true,
+  "acc_inverted": 0.7109375,
+  "finite_inverted": true,
+  "nonfinite_splits": 0
+ }
+]

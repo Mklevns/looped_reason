@@ -1,8 +1,10 @@
 # Phase 1A three-arm comparison: pre-registration
 
-**Status: DRAFT, not locked.** By Mike's instruction the spec locks when the winning Arm A
-ladder rung is recorded (see "Remaining decisions"). Until then `thresholds_locked` is `false`. Items marked **decided** are Mike's decisions of 2026-12-25. Items marked
-*proposed* still need his agreement and are collected in "Open items" at the end.
+**Status: LOCKED on 2026-12-25** by Mike's rule that the spec locks when the winning Arm A
+ladder rung is recorded. Locked regime (rung 5 of `runs/pilots/arm_a_ladder/selection.json`):
+train shortcut correlation 0.99, training K log-uniform in [3, 8], progressive loss on
+(alpha 0.5) in every arm, 1,000 optimizer steps. Changes after this point need a new,
+dated version of this file. The 24-seed sweep starts only on Mike's word.
 
 Scope: Phase 1A graph reachability, weight-tied recurrence. CPU is for unit tests,
 estimator checks and labelled pilots. The seed sweep runs on the two workstation GPUs and
@@ -102,7 +104,9 @@ reported separately as horizon extrapolation):
     d_s       = delta_swap(A_s) - delta_swap(B_s)
     d_s_gated = d_s             if B_s is valid
               = min(0, d_s)     otherwise
-    V_s       = 1 if A_s is finite and above chance on id/neutral, else 0
+    V_s       = 1 if A_s is finite on every id split and has id/normal accuracy >= 0.85, else 0
+                (the same "Arm A is functioning" condition the ladder used; neutral accuracy
+                is not used because a shortcut-taking Arm A can score anything there)
 
 Estimand: mu = E[d_s_gated | V_s = 1]. Two e-processes over seeds, alpha = 0.05:
 
@@ -193,6 +197,17 @@ evaluated once on the final checkpoint identified by `weights_sha256`.
 
 Still *proposed* and not blocking: twin unit of one example per generated graph for the
 e-process; the compute sensitivity table; a non-finite run counts as invalid.
+
+## Ladder outcome (pilot, CPU, seeds 100 to 102)
+
+Rungs 1 to 4 did not qualify; Arm A ignored the shortcut on most seeds. Rung 5 qualified:
+flip rate 0.50, 0.50, 0.71; id/normal accuracy 1.00 on all three; no non-finite states.
+Two cautions, recorded before the sweep:
+
+- The flip rate sits at the 0.50 threshold on two of three seeds (128 twins each).
+- Rung 5 trains with K in [3, 8] and is evaluated at K = 20, beyond the training horizon,
+  so some of Arm A's shortcut reliance at K = 20 may be a horizon effect. The sweep
+  therefore also records K = 8 (top of the training range) and K = 64 as secondary.
 
 ## Pilot observations that motivated the ladder (seeds 100 to 102, CPU, labelled pilot)
 

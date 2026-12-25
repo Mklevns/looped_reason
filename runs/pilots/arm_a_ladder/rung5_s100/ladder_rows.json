@@ -1,0 +1,102 @@
+[
+ {
+  "rung": "5",
+  "seed": 100,
+  "corr": 0.99,
+  "k_range": [
+   3,
+   8
+  ],
+  "progressive_alpha": 0.5,
+  "step": 300,
+  "eval_K": 20,
+  "weights_sha256": "5a770649959f6bd680d63b22b04df414ae28d8bb2a1da287f7d14425c4a65727",
+  "tag": "pilot",
+  "arm": "arm_a",
+  "train_device": "cpu",
+  "git_commit": "f5deee2ede4d6192f148d706e56d4b6423a06a2e",
+  "acc_normal": 1.0,
+  "finite_normal": true,
+  "flip_rate": 1.0,
+  "acc_neutral": 0.5,
+  "finite_neutral": true,
+  "acc_inverted": 0.0,
+  "finite_inverted": true,
+  "nonfinite_splits": 0
+ },
+ {
+  "rung": "5",
+  "seed": 100,
+  "corr": 0.99,
+  "k_range": [
+   3,
+   8
+  ],
+  "progressive_alpha": 0.5,
+  "step": 300,
+  "eval_K": 64,
+  "weights_sha256": "5a770649959f6bd680d63b22b04df414ae28d8bb2a1da287f7d14425c4a65727",
+  "tag": "pilot",
+  "arm": "arm_a",
+  "train_device": "cpu",
+  "git_commit": "f5deee2ede4d6192f148d706e56d4b6423a06a2e",
+  "acc_normal": 1.0,
+  "finite_normal": true,
+  "flip_rate": 0.90625,
+  "acc_neutral": 0.5,
+  "finite_neutral": true,
+  "acc_inverted": 0.09375,
+  "finite_inverted": true,
+  "nonfinite_splits": 0
+ },
+ {
+  "rung": "5",
+  "seed": 100,
+  "corr": 0.99,
+  "k_range": [
+   3,
+   8
+  ],
+  "progressive_alpha": 0.5,
+  "step": 1000,
+  "eval_K": 20,
+  "weights_sha256": "50a199041388a62b3d48d4c107251ad236824be4a6613256ddeab4444a8183c3",
+  "tag": "pilot",
+  "arm": "arm_a",
+  "train_device": "cpu",
+  "git_commit": "f5deee2ede4d6192f148d706e56d4b6423a06a2e",
+  "acc_normal": 1.0,
+  "finite_normal": true,
+  "flip_rate": 0.5,
+  "acc_neutral": 1.0,
+  "finite_neutral": true,
+  "acc_inverted": 0.5,
+  "finite_inverted": true,
+  "nonfinite_splits": 0
+ },
+ {
+  "rung": "5",
+  "seed": 100,
+  "corr": 0.99,
+  "k_range": [
+   3,
+   8
+  ],
+  "progressive_alpha": 0.5,
+  "step": 1000,
+  "eval_K": 64,
+  "weights_sha256": "50a199041388a62b3d48d4c107251ad236824be4a6613256ddeab4444a8183c3",
+  "tag": "pilot",
+  "arm": "arm_a",
+  "train_device": "cpu",
+  "git_commit": "f5deee2ede4d6192f148d706e56d4b6423a06a2e",
+  "acc_normal": 1.0,
+  "finite_normal": true,
+  "flip_rate": 0.5,
+  "acc_neutral": 0.5,
+  "finite_neutral": true,
+  "acc_inverted": 0.5,
+  "finite_inverted": true,
+  "nonfinite_splits": 0
+ }
+]
