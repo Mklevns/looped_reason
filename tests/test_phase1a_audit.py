@@ -42,6 +42,28 @@ class Estimators(unittest.TestCase):
                             f"{name}: {rho.tolist()} vs {exact_rho}")
 
 
+class EProcesses(unittest.TestCase):
+    def test_flip_cap(self):
+        from dllr.phase1a_audit_hook import flip_e_process
+        self.assertEqual(flip_e_process(torch.zeros(512))["status"], "certified_below_cap")
+        self.assertEqual(flip_e_process(torch.zeros(60))["status"], "inconclusive")
+        self.assertEqual(flip_e_process(torch.ones(8))["status"], "certified_above_cap")
+        gen = torch.Generator().manual_seed(0)       # false certification rate at the cap itself
+        wrong = sum(flip_e_process(torch.rand(512, generator=gen) < .05)["status"] != "inconclusive"
+                    for _ in range(400))
+        self.assertLess(wrong / 400, .05 + .03)
+
+    def test_thesis(self):
+        from dllr.phase1a_audit_hook import gated_difference, thesis_e_process
+        self.assertEqual(thesis_e_process([.5] * 10)["verdict"], "supported")
+        self.assertEqual(thesis_e_process([.5] * 10)["support_at"], 10)
+        self.assertEqual(thesis_e_process([0.] * 24)["verdict"], "refuted")
+        self.assertEqual(thesis_e_process([.1] * 24)["verdict"], "inconclusive")
+        self.assertEqual(gated_difference(.9, 0., False), 0.)
+        self.assertAlmostEqual(gated_difference(.1, .4, False), -.3)
+        self.assertAlmostEqual(gated_difference(.9, .2, True), .7)
+
+
 class Splits(unittest.TestCase):
     def test_all_splits_verified(self):
         splits = build_phase1a_audit_splits(128, seed=42)
@@ -84,7 +106,7 @@ class Hook(unittest.TestCase):
         splits = build_phase1a_audit_splits(16, seed=3, modes=("normal", "neutral"))[:2]
         recs = self.run_hook(model, splits)
         for rec in recs:
-            for group, keys in (("readout", ("acc_x0", "acc_xK", "bypass_gap")),
+            for group, keys in (("readout", ("acc_x0", "acc_x1", "acc_xK", "bypass_gap")),
                                 ("halting", ("conv_rate", "cap_hit_rate", "k_mean", "corr_k_depth")),
                                 ("stability", ("sigma_max_metric", "rho_hat", "non_normality_ratio")),
                                 ("faithfulness", ("delta_swap", "kappa_s_pre_conv", "kappa_s_steps"))):
@@ -92,6 +114,8 @@ class Hook(unittest.TestCase):
                     self.assertIn(key, rec[group])
             self.assertGreaterEqual(rec["stability"]["sigma_max_metric"] * 1.02, rec["stability"]["rho_hat"])
         self.assertIsNotNone(recs[0]["faithfulness"]["delta_swap"])
+        self.assertEqual(recs[0]["faithfulness"]["e_process"]["n"], 16)
+        self.assertIsNone(recs[1]["faithfulness"]["e_process"])
         self.assertIsNone(recs[1]["faithfulness"]["delta_swap"])       # inverting zero: not applicable
         self.assertTrue(all(k is not None for k in recs[0]["faithfulness"]["kappa_s_steps"]))
 

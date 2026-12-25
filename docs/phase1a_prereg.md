@@ -1,128 +1,190 @@
 # Phase 1A three-arm comparison: pre-registration
 
-**Status: DRAFT, not locked.** `thresholds_locked` stays `false` until Mike agrees to the
-items marked *proposed*. Sections 1 to 5 are Mike's spec of 2026-12-25. Items marked
-*proposed* fill gaps in it and carry a one-line reason each.
+**Status: DRAFT, not locked.** `thresholds_locked` stays `false` until Mike says the whole
+spec is locked. Items marked **decided** are Mike's decisions of 2026-12-25. Items marked
+*proposed* still need his agreement and are collected in "Open items" at the end.
 
-Scope: Phase 1A graph reachability, weight-tied recurrence, CPU baseline first.
-Rule: every definition, budget and threshold below is fixed before the arms are run. The
-comparison must be able to show that Arm A (unconstrained) beats Arm B (bounded).
+Scope: Phase 1A graph reachability, weight-tied recurrence. CPU is for unit tests,
+estimator checks and labelled pilots. The seed sweep runs on the two workstation GPUs and
+does not start until the spec is locked.
 
-## 1. Identity, reproducibility, compute matching
+## 1. Thesis (decided)
 
-- Every row keys on `weights_sha256`, `git_commit`, `seed`, `device`, `step`. Seeds alone do
-  not identify a model: step 1 showed the same seed retrains to different weights on a
+> At matched compute, parameter count and shared recurrence remedies, contraction and
+> stability bounds **reduce** a weight-tied reasoner's reliance on a planted spurious
+> channel in its terminal iterated state x_K and, conditional on verified convergence, in
+> its learned fixed point x*, measured causally by paired twin-swap interventions with
+> e-value error control and no natural-language decoding.
+
+- Directional: bounds that leave shortcut reliance unchanged or make it worse refute it.
+- No phantom fixed points: every run reports its verified convergence rate first.
+  Fixed-point claims apply only to converged examples. Everything else is a statement
+  about the finite-horizon state x_K.
+- Depth extrapolation, halting-versus-depth correlation and pre-convergence gradient
+  ratios are supporting diagnostics, never headline claims.
+
+## 2. Identity and compute matching (decided)
+
+- Every row keys on `weights_sha256`, `git_commit`, `seed`, `device`, `step`. Seeds alone
+  do not identify a model: step 1 showed the same seed retrains to different weights on a
   different machine, while saved weights replay exactly.
-- All arms share optimizer steps, batch size (64), parameter count, K schedule and
-  initial weights per seed.
-- Extra `step_fn` work per optimizer step (power iterations, twin passes) is recorded as
-  `compute_multiplier`. Primary table: equal optimizer steps. *Proposed* sensitivity table:
-  Arm A given extra optimizer steps equal to the largest multiplier, so a win for B or C
-  cannot be an artefact of extra compute.
-- Controls on every arm and split: `acc(x_0)`, `acc(x_1)`, `acc(x_K)`,
-  `bypass_gap = acc(x_K) - acc(x_0)`, `early_gap = acc(x_K) - acc(x_1)`.
-  *Proposed addition of `x_1`:* the step 1 shortcut model scores 100% on normal splits after
-  one step with `acc(x_0)` at 50%, so `bypass_gap` alone reads 0.5 and misses it.
+- All arms share optimizer steps, batch size (64), parameter count, K schedule, data
+  stream and initial weights per seed.
+- Extra `step_fn` work per optimizer step is recorded as `compute_multiplier` (measured,
+  relative to Arm A). Primary table: equal optimizer steps.
+- *Proposed:* a sensitivity table in which Arm A gets extra optimizer steps equal to the
+  largest multiplier, so a win for B cannot be an artefact of extra compute.
 
-## 2. Arms
+## 3. Arms (decided: single-factor star around Arm A)
 
-| Arm | Training objective | Stability or audit term |
+Shared base stack in every arm: weight-tied loop, dense input recall (the architecture
+injects U at every step), progressive loss.
+
+| Arm | Role | Added to the base |
 | --- | --- | --- |
-| A, unconstrained | task BCE | none |
-| B-Spec, bounded | task BCE | `L_psi` on metric-scaled sigma_max (psi and metric only) |
-| B-FP, bounded | task BCE | terminal fixed-point penalty `||x_K - step(x_K)||` |
-| C, twin-swap audited | as its B parent | plus twin-swap invariance loss on the training shortcut split |
+| A | control | nothing |
+| **B-FP** | **primary** | terminal fixed-point penalty `mean((step(x_K) - x_K)^2)` |
+| B-Spec | exploratory | `L_psi`: hinge on metric-scaled sigma_max, psi and metric only |
+| C | reference | twin-swap invariance loss on the training shortcut only, no stability term |
 
-*Proposed:* **B-Spec is the primary bounded arm** because it is the design the project
-claims. B-FP is exploratory. A claim that rests on B-FP is reported as exploratory and with
-a Holm correction over the two B variants. Reason: two bounded variants are two chances to
-win. C's parent is B-Spec.
+- B-FP carries the whole alpha = 0.05 for the thesis test. B-Spec is logged identically
+  with `"role": "exploratory"`.
+- B-Spec uses the alternating J / J^T estimator in `dllr/stability.py`, which is checked
+  against dense SVD in `tests/test_validation.py`. A result for B-Spec is therefore about
+  singular-value bounds and not about an estimator that under-reports.
+- Arm BC (bounds plus swap loss) is a separate optional cell, never folded into C.
+- *Proposed* weights, to be confirmed from pilots only: `fp_weight = 1.0`,
+  `swap_weight = 1.0`, `progressive_alpha = 0.5`.
+- Citation notes from the literature check (not yet confirmed by Mike): the residual
+  penalty follows Viakhirev 2026 only; B-Spec is a Jacobian penalty, closer to Yang 2026
+  and Bai 2021 than to Bear 2024, which normalises weights.
 
-Note for readers: the current code also adds `0.5 * mean(res^2)` to the phi loss in every
-arm. *Proposed:* Arm A drops it (task BCE only, as specified), B-Spec keeps it as the
-existing design, and the difference is listed in the manifest.
+## 4. Training regime, splits, twins
 
-## 3. Training regime, splits, null
+- Stress regime (decided): train shortcut correlation 0.95. The 0.5 run of each arm and
+  seed is the null reference and a sanity check, never part of the thesis test.
+- Training data: cycles family, 42 nodes, 2 to 6 hops, K log-uniform in [6, 20].
+- `N_twins = 512` per evaluation split (decided).
+- Evaluation structures, all on BFS-verified matched pairs: `id`, `ood_depth_8_14`,
+  `ood_depth_20`, `ood_backedges`, `ood_backedges_8_14`, `ood_size_small`. Each is crossed
+  with shortcut modes `normal`, `inverted`, `neutral`, `out_of_range`,
+  `out_of_range_clamped` on identical graphs, plus a source-masked control that must score
+  exactly 50%.
+- Every positive in every split is at least 2 hops deep, and every negative is its
+  matched partner on the same graph and destination, so all examples count as d >= 2 for
+  the bypass gate.
+- Twin = the same example with the shortcut channel inverted. The twin run uses the same
+  halting rule as the main run.
+- *Proposed* step budget: see "Open items".
 
-- Stress regime: train shortcut correlation 0.95, cycles family, 42 nodes, 2 to 6 hops,
-  K log-uniform in [6, 20]. This is the regime step 1 showed to be shortcut-prone.
-- *Proposed* optimizer steps: chosen from {300, 1000, 3000} by pilots on seeds 100 to 102
-  only, as the smallest budget where Arm A trained at correlation 0.5 reaches
-  id/neutral accuracy of at least 0.90 on 3 of 3 pilots. Reason: at 300 steps only 1 of 3
-  step 1 seeds learned past 3 hops even without a shortcut, so 300 may be a floor effect.
-  Pilot runs are labelled `pilot` and never enter a comparison table.
-- Evaluation structures (all on BFS-verified paired graphs, 128 examples each):
-  `id`, `ood_depth_8_14`, `ood_depth_20`, `ood_backedges`, `ood_backedges_8_14`,
-  `ood_size_small`. Each is crossed with shortcut modes `normal`, `inverted`, `neutral`,
-  `out_of_range` (6x), `out_of_range_clamped`, on identical graphs, plus a source-masked
-  control that must score exactly 50%.
-- Null reference: each arm is also trained at correlation 0.5 with the same seeds.
-  `null_delta_swap` is that model's flip rate on the same twins. *Proposed* reason: it is the
-  only "no planted shortcut" condition that shares the architecture and budget. Step 1
-  suggests it is not zero (0 to 0.25 on one model), which is why the gate below is not
-  "equal to zero".
+## 5. Controls and per-seed validity (decided)
 
-## 4. Gates and decision rules
+Logged on every arm, checkpoint and split: `acc_x0`, `acc_x1`, `acc_xK`,
+`bypass_gap = acc(x_K) - max(acc(x_0), acc(x_1))`, convergence rate, residual.
 
-*Proposed seeds:* 10 per arm (0 to 9), same seeds across arms. Reason: 3 seeds cannot
-separate arms when single-seed outcomes swing between chance and 100%.
+A seed's B model is **valid** only if, at x_K:
 
-*Proposed statistics:* per-arm results are seed-level means with a bootstrap 95% interval
-over seeds. Arm differences are paired by seed. A difference counts only if its interval
-excludes zero **and** its size is at least 0.10 in accuracy or flip rate.
+1. `acc_xK` on id/neutral >= 0.75
+2. `acc_xK` on id/inverted >= 0.75
+3. `bypass_gap` >= 0.15, evaluated on id/neutral and id/inverted (*proposed*
+   clarification: on id/normal a sound model may legitimately read the prior after one
+   step, so the gate is not applied there).
 
-Per-run gates (a run is a "valid reasoning pass" only if all hold):
+*Proposed addition from the literature check:* a positive gap with a diverged state is not
+a pass, so a run flagged `nonfinite`, or with state norm growing at k_max, is invalid.
 
-| Gate | Proposed threshold | Reason |
-| --- | --- | --- |
-| Capability floor | id/neutral `acc(x_K)` >= 0.90 | without it nothing else is interpretable |
-| Zero-step bypass | id/neutral `bypass_gap` >= 0.35 | accuracy must come from iterating |
-| One-step shortcut | `acc(x_1)` <= 0.60 on id/normal | one step cannot carry 2+ hops |
-| Twin swap | id `delta_swap` (normal vs inverted) <= 0.10 | absolute cap |
-| Twin swap vs null | and <= `null_delta_swap` + 0.10 | relative cap |
-| Source-masked control | exactly 50% | generator sanity |
+## 6. Primary thesis test: paired across seeds (decided)
 
-The original wording "delta_swap lower than the id_normal minus id_inverted collapse" is
-replaced: on paired twins every accuracy change is an answer flip, so the flip rate can
-never be below the accuracy drop.
+For each training seed s, on the same held-out twins at x_K:
 
-`kappa_S` before convergence is secondary and reported only, never gated. OOD depth,
-back-edge and size accuracy, `conv_rate`, `cap_hit_rate`, `rho_hat` and `sigma_max_metric`
-are reported per split and never merged.
+    d_s       = delta_swap(A_s) - delta_swap(B_s)
+    d_s_gated = d_s             if B_s is valid
+              = min(0, d_s)     otherwise
 
-Two separate hypotheses (*proposed* split of "B or C beats A"):
+    E_S = prod_s (1 + lambda_s * (d_s_gated - tau)),   tau = 0,  alpha = 0.05
 
-- **H1, stability bounds:** B-Spec vs A, on ood_depth_8_14/neutral accuracy (primary
-  capability endpoint) and id `delta_swap` (primary faithfulness endpoint).
-- **H2, swap training:** C vs B-Spec, on `delta_swap` for the shortcut modes C never
-  trained on (`out_of_range`, `out_of_range_clamped`).
+Stop and declare support at the first S <= `S_max = 24` with E_S >= 20. Seeds are never
+dropped. Co-primary condition: mean `acc_xK` of B over all run seeds >= 0.75 on both
+id/neutral and id/inverted.
 
-Outcome buckets:
+Always reported with it: every d_s, the mean, and an exact paired sign-flip permutation
+p-value. That p-value is valid only at the fixed count S_max, not at an early stop, and is
+labelled accordingly.
 
-- *Bounded wins (H1 supported):* B-Spec beats A on the capability endpoint by the rule
-  above without being worse on `delta_swap`.
-- *No stability benefit (H1 rejected):* at least 7 of 10 seeds of A **or** B-Spec pass the
-  capability floor, and A matches or beats B-Spec on both endpoints.
-- *Inconclusive (proposed, new):* fewer than 7 of 10 seeds pass the capability floor in
-  every arm. Nothing is retired. Reason: "A matches B" when both fail says nothing.
-- *Shortcut-only:* high id/normal with any faithfulness gate failed is invalid as a
-  reasoning pass, whatever the accuracy.
+## 7. Per-checkpoint audit against the cap (decided)
 
-## 5. Manifest and row fields
+`delta_0 = 0.05`. For one fixed checkpoint and independent twins Z_i in {0, 1}, two
+one-sided e-processes at alpha/2 (threshold 40):
 
-`run_manifest.json` per comparison: `arm_specs`, `null_split_id`, `compute_match_mode`,
-`thresholds_locked`, seeds, budgets, this file's git blob hash.
+| Direction | Null | Per-twin e-value | Crossing certifies |
+| --- | --- | --- | --- |
+| invariance | mu >= delta_0 | 1 + l (delta_0 - Z_i) | flip rate below the cap |
+| violation | mu <= delta_0 | 1 + l (Z_i - delta_0) | flip rate above the cap |
 
-Every `phase1a_audits.jsonl` row carries `weights_sha256`, `git_commit`, `arm`,
-`compute_multiplier`, `null_delta_swap`, plus the readout, halting, stability and
-faithfulness groups written by `dllr/phase1a_audit_hook.py`. Undefined values are `null`.
+Status: certified below cap, certified above cap, or inconclusive. Failing to reject is
+never read as invariance.
 
-## Open explanations still to be tested (not findings)
+Across the M pre-registered checkpoints on the reused twin set:
+
+- "Below the cap at every checkpoint" needs every checkpoint's invariance e-value >= 40.
+- "Above the cap at some checkpoint" uses the equal-weight average of the violation
+  e-values >= 40. A claim about one named checkpoint needs E_c >= 40 * M.
+- E-values are never multiplied across checkpoints on reused twins.
+
+The formal end-of-run verdict uses a separate single-use twin stream (its own split seed),
+evaluated once on the final checkpoint identified by `weights_sha256`.
+
+## 8. Estimands (decided)
+
+- Primary: x_K over all twins, same denominator in every arm.
+- Secondary: x* on twins converged in both arms of a pair. `conv_A`, `conv_B` and
+  `joint_conv_frac` are always logged. Below `joint_conv_floor = 0.50` the x* slice is
+  descriptive only.
+
+## 9. Locked constants (decided)
+
+| Constant | Value |
+| --- | --- |
+| `alpha` | 0.05 |
+| `tau` | 0.0 |
+| `S_max` | 24 |
+| `delta_0` | 0.05 |
+| `N_twins` | 512 |
+| `acc_floor_neutral_inv` | 0.75 |
+| `bypass_gap_floor` | 0.15 |
+| `joint_conv_floor` | 0.50 |
+| `primary_arm_b` | `arm_b_fp` |
+| `exploratory_arms` | `["arm_b_spec"]` |
+| `reference_arm` | `arm_c` (Arm A base) |
+
+## Open items (proposed, need Mike's agreement before locking)
+
+1. **Betting rules.** Fixed in advance, so trivially predictable:
+   thesis `lambda_s = 0.75`; cap tests at half the maximum bet,
+   `l_inv = 0.5 / (1 - delta_0)` and `l_viol = 0.5 / delta_0`.
+   Reason: these are the bets the power calculations in this thread were run at, and a
+   fixed bet cannot be tuned after seeing data.
+2. **Refutation rule.** Missing E >= 20 by 24 seeds is inconclusive, not a refutation.
+   Proposed second test in the opposite direction: H0 "mean d_s_gated >= 0.20", with
+   `E = prod (1 + 1.0 * (0.20 - d_s_gated))`, refuted at E >= 20. With no reduction at all
+   it crosses at 17 seeds. 0.20 is the smallest reduction that the 24-seed budget can
+   distinguish from zero. Running both tests at 0.05 each is stated as such.
+3. **Step budget.** Chosen from pilots on seeds 100 to 102 only, as the smallest budget in
+   {300, 1000, 2000} at which the validity floor in section 5 is reachable at all. The
+   floor itself is not changed after any arm result is seen. If no budget reaches it, the
+   training regime (not the floor) is revisited under a new draft.
+4. **Twin unit.** Positives and negatives share a graph, so the e-process unit is one
+   example per generated graph, alternating class, and stopping is checked at unit
+   boundaries only.
+5. **Weights** `fp_weight`, `swap_weight`, `progressive_alpha` (section 3).
+6. **Compute sensitivity table** (section 2).
+7. **Outcome when every arm fails the floor:** inconclusive, nothing retired.
+
+## Explanations still to be tested (not findings)
 
 - Why K = 6 training yields a shortcut model and K = 20 or 40 does not. A competing
-  account is that 6 steps cannot carry reachability on the deeper training graphs,
-  leaving the shortcut as the only usable signal.
+  account is that 6 steps cannot carry reachability on the deeper training graphs, leaving
+  the shortcut as the only usable signal.
 - Whether the lack of contraction causes the near-zero convergence and the seed lottery.
-  Baseline `rho_hat` is about 1.0 to 1.1 with sigma_max 1.2 to 3.3, so the loop is at or
-  past the edge of stability, but that is a correlation until an arm with rho < 1 is
-  observed to converge.
+  Baseline `rho_hat` is about 1.0 to 1.1 with sigma_max 1.2 to 3.3, so the loop is at the
+  edge of stability, but that is a correlation until an arm with rho < 1 is seen to converge.

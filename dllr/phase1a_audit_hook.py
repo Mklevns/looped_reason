@@ -11,8 +11,11 @@ repairs relative to the first draft:
 * Halting at exactly k_max counts as converged, not as a cap hit.
 * corr_k_depth uses positives only (negatives have no depth) and is null when undefined.
 * delta_swap is null when the twin leaves the shortcut unchanged (e.g. inverting a zero).
-* acc_x1 / early_gap added: one loop step cannot carry multi-hop reachability, so high
-  acc_x1 exposes a one-step shortcut that the x_0 bypass control misses.
+* bypass_gap = acc(x_K) - max(acc(x_0), acc(x_1)): one loop step cannot carry multi-hop
+  reachability, so a one-step shortcut scores 0 here although acc(x_0) is at chance.
+  The x_0-only version is kept as bypass_gap_x0.
+* e_process: two one-sided e-processes against the flip-rate cap delta0 (certified below,
+  certified above, or inconclusive) on this split's twins.
 
 Undefined values are written as JSON null, never as 0.
 """
@@ -134,6 +137,60 @@ def run_with_halting(init_state_fn, step_fn: StepFn, batch: Batch, k_max: int, t
     return x, k_halt, halted
 
 
+def flip_e_process(flips: torch.Tensor, delta0: float = 0.05, alpha: float = 0.05,
+                   bet_fraction: float = 0.5) -> Dict:
+    """Two one-sided bounded-mean e-processes on twin flips Z_i against the cap delta0,
+    over the twins in their stored order, each at level alpha/2 (threshold 2/alpha).
+
+      invariance: H0 mu >= delta0, e_i = 1 + l_inv (delta0 - Z_i), l_inv = bet/(1 - delta0)
+      violation:  H0 mu <= delta0, e_i = 1 + l_viol (Z_i - delta0), l_viol = bet/delta0
+
+    Bets are fixed in advance (predictable). Status uses the running maximum, which is
+    valid by Ville's inequality for independent twins on one fixed checkpoint."""
+    z = flips.detach().double().flatten().cpu()
+    l_inv, l_viol = bet_fraction / (1 - delta0), bet_fraction / delta0
+    log_inv = torch.log1p(l_inv * (delta0 - z)).cumsum(0)
+    log_viol = torch.log1p(l_viol * (z - delta0)).cumsum(0)
+    thr = math.log(2 / alpha)
+    below, above = bool(log_inv.max() >= thr), bool(log_viol.max() >= thr)
+    status = ("certified_below_cap" if below and not above else
+              "certified_above_cap" if above and not below else "inconclusive")
+    return {"delta0": delta0, "alpha": alpha, "bet_fraction": bet_fraction, "n": int(z.numel()),
+            "n_flips": int(z.sum()), "log_e_inv_final": float(log_inv[-1]),
+            "log_e_inv_max": float(log_inv.max()), "log_e_viol_final": float(log_viol[-1]),
+            "log_e_viol_max": float(log_viol.max()), "status": status}
+
+
+def thesis_e_process(d_gated: Sequence[float], tau: float = 0.0, bet: float = 0.75,
+                     alpha: float = 0.05, tau_refute: float = 0.20, bet_refute: float = 1.0) -> Dict:
+    """Across-seed paired tests on d_s = delta_swap(A_s) - delta_swap(B_s), gated per seed.
+
+      support: H0 E[d] <= tau,        E = prod (1 + bet (d_s - tau)),            bet < 1/(1+tau)
+      refute:  H0 E[d] >= tau_refute, E = prod (1 + bet_refute (tau_refute - d_s)), bet_refute < 1/(1-tau_refute)
+
+    Either may stop at the first seed where its E reaches 1/alpha."""
+    assert 0 <= bet < 1 / (1 + tau) and 0 <= bet_refute < 1 / (1 - tau_refute)
+    thr, ls, lr, out = math.log(1 / alpha), 0.0, 0.0, {"support_at": None, "refute_at": None}
+    for s, d in enumerate(d_gated, 1):
+        assert -1 <= d <= 1
+        ls += math.log1p(bet * (d - tau))
+        lr += math.log1p(bet_refute * (tau_refute - d))
+        if out["support_at"] is None and ls >= thr:
+            out["support_at"] = s
+        if out["refute_at"] is None and lr >= thr:
+            out["refute_at"] = s
+    first = min((v, k) for k, v in out.items() if v is not None)[1] if any(out.values()) else None
+    out.update(log_e_support=ls, log_e_refute=lr, n_seeds=len(d_gated),
+               verdict={"support_at": "supported", "refute_at": "refuted", None: "inconclusive"}[first])
+    return out
+
+
+def gated_difference(swap_a: float, swap_b: float, b_valid: bool) -> float:
+    """d_s if B_s passed its capability gate, else min(0, d_s): a collapsed B earns no credit."""
+    d = swap_a - swap_b
+    return d if b_valid else min(0.0, d)
+
+
 class Phase1AAuditHook:
     """Append-only JSONL logger for token-free Phase 1A shortcut and stability audits."""
 
@@ -148,7 +205,7 @@ class Phase1AAuditHook:
                        twin_fn: Optional[Callable[[Batch], Batch]] = None,
                        metric_diag: Optional[torch.Tensor] = None, k_max: int = 64,
                        tol_rms: float = 1e-3, kappa_steps: Sequence[int] = (1, 2, 4, 8),
-                       probe_seed: int = 0, extra: Optional[Dict] = None) -> List[Dict]:
+                       probe_seed: int = 0, delta0: float = 0.05, alpha: float = 0.05, extra: Optional[Dict] = None) -> List[Dict]:
         records: List[Dict] = []
         for split_name, shortcut_mode, batch in list(splits):
             y = batch["y"].float()
@@ -162,12 +219,14 @@ class Phase1AAuditHook:
                 logits = readout_fn(x, batch)
                 preds = (logits > 0).float()
                 acc_xk = (preds == y).float().mean().item()
-                delta_swap = None
+                delta_swap = e_proc = None
                 if twin_fn is not None:
                     twin = twin_fn(batch)
                     if not torch.equal(twin["shortcut"], batch["shortcut"]):
                         xt, _, _ = run_with_halting(init_state_fn, step_fn, twin, k_max, tol_rms)
-                        delta_swap = ((readout_fn(xt, twin) > 0).float() != preds).float().mean().item()
+                        flips = (readout_fn(xt, twin) > 0).float() != preds
+                        delta_swap = flips.float().mean().item()
+                        e_proc = flip_e_process(flips, delta0, alpha)
             finite = bool(torch.isfinite(x).all())
             single = lambda s: step_fn(s, batch)
             if finite:
@@ -186,8 +245,9 @@ class Phase1AAuditHook:
                 "run_id": self.run_id, "arm": self.arm, "checkpoint_step": int(step),
                 "seed": int(self.seed), "device": str(device), "split": split_name,
                 "shortcut_mode": shortcut_mode, "n_samples": int(len(y)),
-                "readout": {"acc_x0": acc_x0, "acc_xK": acc_xk, "bypass_gap": acc_xk - acc_x0,
-                            "acc_x1": acc_x1, "early_gap": acc_xk - acc_x1,
+                "readout": {"acc_x0": acc_x0, "acc_xK": acc_xk, "acc_x1": acc_x1,
+                            "bypass_gap": acc_xk - max(acc_x0, acc_x1),
+                            "bypass_gap_x0": acc_xk - acc_x0,
                             "n_correct_xK": int((preds == y).sum())},
                 "halting": {"conv_rate": conv.float().mean().item(),
                             "cap_hit_rate": 1.0 - conv.float().mean().item(),
@@ -197,7 +257,7 @@ class Phase1AAuditHook:
                 "stability": {"sigma_max_metric": sig_m, "sigma_max_metric_max": sigma.max().item(),
                               "rho_hat": rho_m, "rho_hat_max": rho.max().item(),
                               "non_normality_ratio": sig_m / max(rho_m, 1e-8)},
-                "faithfulness": {"delta_swap": delta_swap,
+                "faithfulness": {"delta_swap": delta_swap, "e_process": e_proc,
                                  "kappa_s_pre_conv": sum(pre) / len(pre) if pre else None,
                                  "kappa_s_steps": kappas, "kappa_probe_steps": list(sorted(kappa_steps))},
             }
