@@ -1,0 +1,17 @@
+dllr/
+├── core/
+│   ├── reasoner.py          # Factored P_psi * R_phi looped block + encoder/head
+│   ├── preconditioner.py    # Invertible Diagonal+LowRank P_psi & metric M(x)
+│   ├── halting.py           # 3B Banach contraction stopping + K_max guard
+│   └── deq_solver.py        # 2A GMRES implicit adjoint + 2C binomial checkpointing
+├── interface/
+│   ├── gramians.py          # 1A rank-k JVP/VJP balanced modes (zeta, sigma, L_c)
+│   └── patching.py          # Exact W_c^{1/2} * xi counterfactual twin rollouts
+├── translator/
+│   ├── decoder.py           # Translator T reading (zeta, sigma)
+│   ├── auditor.py           # Frozen counterfactual auditors A and A0
+│   └── e_process.py         # 3C anytime-valid twin-swap statistical audit
+├── benchmarks/
+│   ├── xor_shortcut.py      # Phase 0: n=100 planted-shortcut sanity check
+│   └── graph_reach.py       # Phase 1: Variable-depth graph reachability + shortcut
+└── train.py                 # Block-triangular 3-loop trainer + diagnostics

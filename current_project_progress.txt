@@ -1,0 +1,117 @@
+Decoupled Looped Latent Reasoner (DLLR) — Project Progress & Roadmap
+Date: December 25, 2026
+
+Scope: Accomplishments through Phase 0, Phase 1, Phase 2, and Phase 3; root-cause findings; and immediate next steps toward full deployment.
+
+1. Executive Summary
+DLLR has moved from an engineering design spec to a modular, CUDA-verified PyTorch prototype (dllr_viability_suite). The core architectural thesis—decoupling a weight-tied looped Reasoner (
+𝑅
+R) into a factored 
+𝑃
+𝜓
+⋅
+𝑅
+𝜙
+P 
+ψ
+​
+ ⋅R 
+ϕ
+​
+  operator with 1A/1C sketched Gramians, 2A DEQ GMRES implicit adjoints, 3A counterfactual patching, and 3B Banach halting—is validated across multiple seeds and scales up to 
+𝑛
+=
+8192
+n=8192.
+
+The remaining open gate is Phase 3 (verifier-backed 3-SAT with live DEQ), where the exact DEQ/halting mechanics are already proven (cos = 1.000000, CleanHalt = 99–100%), and the bottleneck has been narrowed to a loss-scale imbalance between clause-violation energy and the R_phi spectral wall.
+
+2. Accomplishments to Date
+Architecture & Codebase Stabilization
+Modular Package & Test Runner: Built dllr/ (core.py, gramians.py, sat.py, benchmarks.py), tests/ (phase0_shortcut_sanity.py, phase1_looped_graph.py, phase1_deq_grad_check.py, phase2_looped_1A_3A.py, phase2_scale_stress_test.py, phase3_sat_deq.py), and run_all_viability_tests.py.
+
+Factored 
+𝑃
+𝜓
+⋅
+𝑅
+𝜙
+P 
+ψ
+​
+ ⋅R 
+ϕ
+​
+  Operator: Separated sharp logical evaluation (
+𝑅
+𝜙
+R 
+ϕ
+​
+ ) from a bounded, strictly positive-definite Diagonal + Low-Rank preconditioner (
+𝑃
+𝜓
+P 
+ψ
+​
+  using sigmoid on d and tanh on L), preventing Euler/float32 roll-out blowups.
+
+Autograd & Mixed-Precision Hardening:
+
+Fixed the DEQ backward-hook recursion bug by hooking a downstream clone (X_hooked) rather than X_out directly.
+
+Worked around CUDA bf16 jvp LayerNorm tangent mismatches by computing F.layer_norm in fp32 and casting back, paired with dense input injection (u_proj(U)) in LogicResidualRPhi.
+
+Made batched_gmres rank-safe for heterogeneous per-sample convergence on CUDA using active masking and an fp32 SVD least-squares solve.
+
+Verified Milestones & Benchmarks
+Phase / Component	Status	Key Verified Results
+Phase 0: Shortcut Sanity (1A + 3A)	PASS (seeds 0, 1, 42)	T_base confabulates 100.0% True Rule; T_3A detects planted shortcut 100.0% with zero gradients into R.
+Phase 1A: Factored Looped Graph (P_psi*R_phi + 3B)	PASS (seeds 0, 1, 42)	100.0% In-Dist & Shortcut-Inverted accuracy; 99.2–100.0% OOD depth (d=8–14); 97.7–100.0% Banach convergence (sigma_max 0.756–0.836).
+Phase 1B: 2A DEQ vs. BPTT (K = 80)	PASS (seeds 0, 1, 42)	1.000000 cosine similarity vs. checkpointed BPTT; GMRES relative residual ~1e-6; P_psi terminal gradient collapses to 1e-11–1e-7.
+Phase 2A: Sketched 1A + 1C + 3A (k = 32)	PASS (seed=42)	T_base Multi-Hop 99.9%; T_3A 1-Step Shortcut 100.0%; 1C log_scale = 0.149 (finite, no overflow).
+Phase 2B: Scale Stress-Test (n = 2048–8192)	PASS (bf16 & fp32, k = 64)	At n=8192 (B=8): bf16 1A+1C 237.6 ms / 241 MB, DEQ 43.1 ms / 70 MB; fp32 GMRES ~1e-6–4e-6.
+Phase 3: Quiet 3-SAT + Live DEQ	In Progress (Diagnosed)	Unsupervised majority-vote baseline 7.0% solved; ID 4-start reached 78.9% (initial run) and audit reached cos = 1.000000 / CleanHalt = 99–100% under the bifurcation wall, but solve rate dropped when e_mean was out-scaled by the wall penalty.
+3. Next Steps Required to Move Forward
+Close Phase 3 (Loss-Scale & Wall Calibration):
+
+Apply the log1p(C * e_k) verifier scaling (in dllr/sat.py and tests/phase3_sat_deq.py) and the rho_target = 0.90 bifurcation-wall weighting so R_phi retains gradient authority on the final unsatisfied clauses.
+
+Re-run tests.phase3_sat_deq across seeds 42, 0, and 1 on CUDA, and confirm zero regressions via run_all_viability_tests.py.
+
+Switch Halting & DEQ Tolerances to Scale-Invariant Norms:
+
+Replace remaining raw-L2 stopping checks with RMS/relative norms so bf16 runs at 
+𝑛
+=
+8192
+n=8192 early-exit cleanly instead of hitting the quantization floor at K = 64.
+
+Add Automated Regression Coverage & CI Gate:
+
+Wire phase2_looped_1A_3A, phase2_scale_stress_test, and phase3_sat_deq into a single reproducible verification script/command with explicit seed and dtype checks.
+
+Upgrade Translator 
+𝑇
+3
+𝐴
+T 
+3A
+​
+  & Faithfulness Auditing (3C):
+
+Replace the 2-class head with a small sequence/LM decoder conditioned on gauge-invariant 
+(
+𝜁
+,
+Σ
+,
+log_scale
+)
+(ζ,Σ,log_scale) features.
+
+Add a frozen auditor + neutral paraphraser pipeline and a 3C twin-swap e-process check to prevent steganographic/private-code leakage.
+
+Domain & Deployment Handoff:
+
+Expand the symbolic harness beyond quiet 3-SAT (e.g., Z3/SMT witnesses or Lean 4 tactic scoring) with external verifier certificates, then lock down checkpoint promotion strictly on verifier + stability metrics.

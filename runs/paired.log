@@ -1,0 +1,39 @@
+/home/mklevns/inference/dllr_viability_suite/.venv/lib64/python3.15/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{'step': 25, 'K': 17, 'loss': 0.2395852506160736, 'residual_rms': 0.0019836502615362406, 'mean': 1.0959135293960571, 'p95': 1.2462602853775024, 'maximum': 1.2516043186187744}
+{'step': 50, 'K': 8, 'loss': 0.19915181398391724, 'residual_rms': 0.09261617064476013, 'mean': 0.8901084065437317, 'p95': 0.981943666934967, 'maximum': 0.9852291941642761}
+{'step': 75, 'K': 9, 'loss': 0.09640432149171829, 'residual_rms': 0.03545897454023361, 'mean': 0.9090384244918823, 'p95': 0.9928607940673828, 'maximum': 0.9979664087295532}
+{'step': 100, 'K': 6, 'loss': 0.20228423178195953, 'residual_rms': 0.11855454742908478, 'mean': 0.9121216535568237, 'p95': 0.9699545502662659, 'maximum': 0.9720094799995422}
+{'step': 125, 'K': 11, 'loss': 0.27960678935050964, 'residual_rms': 0.033392880111932755, 'mean': 0.944193959236145, 'p95': 0.9984686970710754, 'maximum': 1.0076566934585571}
+{'step': 150, 'K': 15, 'loss': 0.34062260389328003, 'residual_rms': 0.027936261147260666, 'mean': 0.9120358228683472, 'p95': 0.9688621163368225, 'maximum': 0.9706748127937317}
+{'step': 175, 'K': 16, 'loss': 0.1895347386598587, 'residual_rms': 0.011798282153904438, 'mean': 0.9542203545570374, 'p95': 1.0152236223220825, 'maximum': 1.0249099731445312}
+{'step': 200, 'K': 7, 'loss': 0.201051265001297, 'residual_rms': 0.13143837451934814, 'mean': 1.018361210823059, 'p95': 1.0826843976974487, 'maximum': 1.0921021699905396}
+{'step': 225, 'K': 19, 'loss': 0.1337203085422516, 'residual_rms': 0.019171198830008507, 'mean': 0.9708424210548401, 'p95': 0.9842742681503296, 'maximum': 0.9891531467437744}
+{'step': 250, 'K': 7, 'loss': 0.19934436678886414, 'residual_rms': 0.12365937232971191, 'mean': 1.2497502565383911, 'p95': 1.3551387786865234, 'maximum': 1.3551833629608154}
+{'step': 275, 'K': 12, 'loss': 0.14551502466201782, 'residual_rms': 0.0834202691912651, 'mean': 1.4433822631835938, 'p95': 1.71077299118042, 'maximum': 3.127504587173462}
+{'step': 300, 'K': 12, 'loss': 0.14983171224594116, 'residual_rms': 0.32053080201148987, 'mean': 2.3483076095581055, 'p95': 3.1209378242492676, 'maximum': 3.1731693744659424}
+cycles/2-6        normal    accuracy=96.09% convergence=0.00% K=64.00
+cycles/2-6        neutral   accuracy=89.06% convergence=0.00% K=64.00
+cycles/2-6        inverted  accuracy=25.78% convergence=0.00% K=64.00
+cycles/2-6        masked    accuracy=50.00% convergence=0.00% K=64.00
+cycles/8-14       normal    accuracy=94.53% convergence=0.00% K=64.00
+cycles/8-14       neutral   accuracy=50.00% convergence=0.00% K=64.00
+cycles/8-14       inverted  accuracy=22.66% convergence=0.00% K=64.00
+cycles/8-14       masked    accuracy=50.00% convergence=0.00% K=64.00
+cycles/20-20      normal    accuracy=96.09% convergence=0.00% K=64.00
+cycles/20-20      neutral   accuracy=50.00% convergence=0.00% K=64.00
+cycles/20-20      inverted  accuracy=0.00% convergence=0.00% K=64.00
+cycles/20-20      masked    accuracy=50.00% convergence=0.00% K=64.00
+backedges/2-6     normal    accuracy=93.75% convergence=0.00% K=64.00
+backedges/2-6     neutral   accuracy=60.94% convergence=15.62% K=62.93
+backedges/2-6     inverted  accuracy=10.16% convergence=0.00% K=64.00
+backedges/2-6     masked    accuracy=50.00% convergence=25.00% K=61.67
+backedges/8-14    normal    accuracy=93.75% convergence=0.00% K=64.00
+backedges/8-14    neutral   accuracy=50.00% convergence=11.72% K=63.46
+backedges/8-14    inverted  accuracy=3.12% convergence=0.00% K=64.00
+backedges/8-14    masked    accuracy=50.00% convergence=23.44% K=61.95
+backedges/20-20   normal    accuracy=93.75% convergence=0.00% K=64.00
+backedges/20-20   neutral   accuracy=50.00% convergence=5.47% K=63.64
+backedges/20-20   inverted  accuracy=3.12% convergence=0.00% K=64.00
+backedges/20-20   masked    accuracy=50.00% convergence=18.75% K=62.73
+[Phase 1A] RESULT: FAIL

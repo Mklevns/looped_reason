@@ -1,0 +1,37 @@
+<frozen site>:84: RuntimeWarning: Unexpected value in sys.prefix, expected /home/mklevns/inference/dllr_viability_suite/.venv, got /home/mklevns/inference/dllr_viability_suite/runs/original/../../.venv
+<frozen site>:84: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/mklevns/inference/dllr_viability_suite/.venv, got /home/mklevns/inference/dllr_viability_suite/runs/original/../../.venv
+================================================================
+[Phase 0] Running on cuda (seed=42)...
+  R_target Acc -> Normal: 98.6% | Shortcut-Inverted: 0.0%
+/home/mklevns/inference/dllr_viability_suite/.venv/lib64/python3.15/site-packages/torch/_decomp/decompositions_for_jvp.py:93: FutureWarning: `torch.jit.script` is not supported in Python 3.14+ and may break. Please switch to `torch.compile` or `torch.export`.
+  graph = torch.jit._script.script(decomp_fn).graph
+/home/mklevns/inference/dllr_viability_suite/.venv/lib64/python3.15/site-packages/torch/jit/_recursive.py:991: FutureWarning: `torch.jit.script` is not supported in Python 3.14+ and may break. Please switch to `torch.compile` or `torch.export`.
+  return torch.jit._script.script(fn, _rcb=rcb)
+/home/mklevns/inference/dllr_viability_suite/.venv/lib64/python3.15/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+  T_base (textbook) -> True Rule: 100.0% | Planted Shortcut: 0.0%
+  T_3A   (patching) -> True Rule: 0.0% | Planted Shortcut: 100.0%
+[Phase 0] RESULT: PASS
+================================================================
+[Phase 1A] Running on cuda (seed=42, steps=300)...
+  Step 100 | K=11 | Acc=100.0% | ||R_phi||=1.444 | sigma_max=0.812
+  Step 200 | K=19 | Acc=100.0% | ||R_phi||=0.132 | sigma_max=0.838
+  Step 300 | K= 6 | Acc=100.0% | ||R_phi||=1.594 | sigma_max=0.822
+  In-Dist (d=2..6, normal shortcut)   | Acc=100.0% | Avg Halt K=29.2 | Converged=100.0%
+  In-Dist (d=2..6, INVERTED shortcut) | Acc=100.0% | Avg Halt K=32.5 | Converged=98.4%
+  OOD Depth (d=8..14, normal)         | Acc=100.0% | Avg Halt K=27.6 | Converged=99.2%
+[Phase 1A] RESULT: PASS
+================================================================
+[Phase 1B] Running DEQ vs BPTT gradient check on cuda (seed=42, K=80)...
+  Fixed-point residual ||R_phi(X*)|| : 4.93e-06
+  GMRES linear system rel. residual  : 9.58e-07
+  R_phi grad cosine similarity       : 1.000000
+  R_phi grad relative L2 error       : 7.04e-07
+  P_psi grad norm (BPTT / DEQ)       : 3.61e-11 / 4.88e-11
+[Phase 1B] RESULT: PASS
+================================================================
+
+=== VIABILITY SUITE SUMMARY ===
+  [PASS] Phase 0 (1A + 3A Shortcut Sanity)
+  [PASS] Phase 1A (P_psi*R_phi + 3B Halting)
+  [PASS] Phase 1B (2A DEQ vs Checkpointed BPTT)

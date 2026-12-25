@@ -1,0 +1,25 @@
+cycles/2-6        normal    accuracy=96.09% convergence=0.00% K=64.00
+cycles/2-6        neutral   accuracy=89.06% convergence=0.00% K=64.00
+cycles/2-6        inverted  accuracy=25.78% convergence=0.00% K=64.00
+cycles/2-6        masked    accuracy=50.00% convergence=0.00% K=64.00
+cycles/8-14       normal    accuracy=94.53% convergence=0.00% K=64.00
+cycles/8-14       neutral   accuracy=50.00% convergence=0.00% K=64.00
+cycles/8-14       inverted  accuracy=22.66% convergence=0.00% K=64.00
+cycles/8-14       masked    accuracy=50.00% convergence=0.00% K=64.00
+cycles/20-20      normal    accuracy=96.09% convergence=0.00% K=64.00
+cycles/20-20      neutral   accuracy=50.00% convergence=0.00% K=64.00
+cycles/20-20      inverted  accuracy=0.00% convergence=0.00% K=64.00
+cycles/20-20      masked    accuracy=50.00% convergence=0.00% K=64.00
+backedges/2-6     normal    accuracy=93.75% convergence=0.00% K=64.00
+backedges/2-6     neutral   accuracy=60.94% convergence=15.62% K=62.93
+backedges/2-6     inverted  accuracy=10.16% convergence=0.00% K=64.00
+backedges/2-6     masked    accuracy=50.00% convergence=25.00% K=61.67
+backedges/8-14    normal    accuracy=93.75% convergence=0.00% K=64.00
+backedges/8-14    neutral   accuracy=50.00% convergence=11.72% K=63.46
+backedges/8-14    inverted  accuracy=3.12% convergence=0.00% K=64.00
+backedges/8-14    masked    accuracy=50.00% convergence=23.44% K=61.97
+backedges/20-20   normal    accuracy=93.75% convergence=0.00% K=64.00
+backedges/20-20   neutral   accuracy=50.00% convergence=5.47% K=63.62
+backedges/20-20   inverted  accuracy=3.12% convergence=0.00% K=64.00
+backedges/20-20   masked    accuracy=50.00% convergence=18.75% K=62.73
+[Phase 1A] RESULT: FAIL
