@@ -171,15 +171,16 @@ def run(args) -> dict:
             manifest["checkpoints"].append(dict(step=step, weights_sha256=digest, compute_multiplier=mult,
                                                 wall_seconds=time.time() - t0, bce=bce.item()))
             row = {(r["split"], r["shortcut_mode"]): r for r in recs}
-            g = lambda s, m, grp, k: row[(s, m)][grp][k]
+            g = lambda s, m, grp, k: float('nan') if row[(s, m)][grp][k] is None else row[(s, m)][grp][k]
             history.append(dict(step=step, bce=bce.item()))
+            nonfinite = sum(r['halting']['nonfinite'] for r in recs)
             print(f"[{args.out.name}] step {step} bce={bce.item():.3f} "
                   f"id n/neu/inv={g('id','normal','readout','acc_xK'):.2f}/{g('id','neutral','readout','acc_xK'):.2f}/"
                   f"{g('id','inverted','readout','acc_xK'):.2f} d8-14 neu={g('ood_depth_8_14','neutral','readout','acc_xK'):.2f} "
                   f"d20 neu={g('ood_depth_20','neutral','readout','acc_xK'):.2f} back neu={g('ood_backedges','neutral','readout','acc_xK'):.2f} "
                   f"x1={g('id','normal','readout','acc_x1'):.2f} swap={g('id','normal','faithfulness','delta_swap'):.2f} "
                   f"conv={g('id','neutral','halting','conv_rate'):.2f} sigma={g('id','neutral','stability','sigma_max_metric'):.2f} "
-                  f"rho={g('id','neutral','stability','rho_hat'):.2f} mult={mult:.2f}", flush=True)
+                  f"rho={g('id','neutral','stability','rho_hat'):.2f} mult={mult:.2f} nonfinite_splits={nonfinite}/{len(recs)}", flush=True)
     manifest["wall_seconds"] = time.time() - t0
     (args.out / "run_manifest.json").write_text(json.dumps(manifest, indent=2))
     return manifest

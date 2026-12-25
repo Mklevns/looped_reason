@@ -180,6 +180,34 @@ evaluated once on the final checkpoint identified by `weights_sha256`.
 6. **Compute sensitivity table** (section 2).
 7. **Outcome when every arm fails the floor:** inconclusive, nothing retired.
 
+## Pilot observations that block locking (seeds 100 to 102, CPU, labelled pilot)
+
+Records: `runs/pilots/`. Three seeds, so these are indications, not results.
+
+- With the shared base stack (progressive loss), **Arm A already ignores the shortcut** at a
+  20-step evaluation horizon: id normal / neutral / inverted = 1.00 / 1.00 / 1.00, flip
+  rate 0.00, depth 8 to 14 neutral = 1.00, on 3 of 3 seeds. If this holds, d_s is about 0
+  on every seed and the thesis test has no room to move: it would come out "refuted" for a
+  reason that has nothing to do with stability bounds.
+- At a 64-step horizon Arm A breaks down on most checkpoints (accuracy 0.50 everywhere,
+  often non-finite states), while B-FP stays at 1.00 / 1.00 / 1.00 with flip rate 0.00.
+  A broken-down Arm A has a flip rate of 0, so it looks invariant.
+- B-FP is weaker than Arm A on depth 8 to 14 at 20 steps (0.50 to 0.68 against 1.00).
+- No arm converges under the RMS halting rule (rho_hat about 0.99 to 1.0 for B-FP).
+
+Consequences, all *proposed*:
+
+8. **Evaluation horizon.** "x_K" needs a fixed K. Proposed: K = 20 (top of the training
+   range) is primary, K = 64 is reported separately as horizon extrapolation.
+9. **Symmetric validity.** A seed where Arm A is non-finite or at chance on id/neutral
+   contributes d_s = 0 to the support test, and is counted and reported.
+10. **A stress regime in which the control actually takes the shortcut.** The thesis is
+    untestable unless Arm A relies on the shortcut. Proposed: pilot Arm A only, on seeds
+    100 to 102, over a small fixed ladder (correlation 0.95 / 0.99 / 1.0, K range [6, 20] /
+    [3, 8], progressive loss on / off for all arms) and pick the mildest setting where Arm
+    A's flip rate at K = 20 is at least 0.50 on 3 of 3 seeds. No B or C result is looked at
+    while choosing.
+
 ## Explanations still to be tested (not findings)
 
 - Why K = 6 training yields a shortcut model and K = 20 or 40 does not. A competing

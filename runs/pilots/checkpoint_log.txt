@@ -1,0 +1,34 @@
+Traceback (most recent call last):
+TypeError: unsupported format string passed to NoneType.__format__
+Traceback (most recent call last):
+TypeError: unsupported format string passed to NoneType.__format__
+[pilot_b_fp_c95_s100] step 300 bce=0.009 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.50 d20 neu=0.50 back neu=0.84 x1=1.00 swap=0.00 conv=0.00 sigma=3.67 rho=0.99 mult=1.05
+[pilot_b_fp_c95_s101] step 300 bce=0.190 id n/neu/inv=1.00/0.41/0.41 d8-14 neu=0.35 d20 neu=0.50 back neu=0.56 x1=1.00 swap=0.59 conv=0.00 sigma=3.49 rho=1.02 mult=1.05
+[pilot_a_c95_s101] step 300 bce=0.017 id n/neu/inv=0.50/0.50/0.50 d8-14 neu=0.50 d20 neu=0.50 back neu=0.50 x1=1.00 swap=0.00 conv=0.00 sigma=2.63 rho=1.81 mult=1.00
+[pilot_b_fp_c95_s102] step 300 bce=0.001 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.68 d20 neu=0.50 back neu=0.70 x1=1.00 swap=0.00 conv=0.00 sigma=2.91 rho=0.99 mult=1.05
+Traceback (most recent call last):
+TypeError: unsupported format string passed to NoneType.__format__
+[pilot_b_fp_c95_s100] step 333 bce=0.005 id n/neu/inv=1.00/1.00/0.50 d8-14 neu=1.00 d20 neu=0.50 back neu=0.88 x1=1.00 swap=0.50 conv=0.00 sigma=3.60 rho=0.99 mult=1.05
+[pilot_b_fp_c95_s101] step 333 bce=0.028 id n/neu/inv=1.00/0.50/0.50 d8-14 neu=0.50 d20 neu=0.50 back neu=0.50 x1=1.00 swap=0.50 conv=0.00 sigma=2.25 rho=1.01 mult=1.05
+[pilot_b_fp_c95_s102] step 333 bce=0.003 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.62 d20 neu=0.50 back neu=0.73 x1=1.00 swap=0.00 conv=0.00 sigma=3.01 rho=0.99 mult=1.05
+[pilot_a_c95_s102] step 300 bce=0.001 id n/neu/inv=0.50/0.50/0.50 d8-14 neu=0.50 d20 neu=0.50 back neu=0.50 x1=1.00 swap=0.00 conv=0.00 sigma=nan rho=nan mult=1.00 nonfinite_splits=24/24
+[pilot_a_c95_s100] step 300 bce=0.009 id n/neu/inv=0.50/0.50/0.50 d8-14 neu=0.50 d20 neu=0.50 back neu=0.50 x1=1.00 swap=0.00 conv=0.00 sigma=nan rho=nan mult=1.00 nonfinite_splits=18/24
+[pilot_a_c95_s102] step 333 bce=0.000 id n/neu/inv=0.50/0.50/0.50 d8-14 neu=0.50 d20 neu=0.50 back neu=0.50 x1=1.00 swap=0.00 conv=0.00 sigma=nan rho=nan mult=1.00 nonfinite_splits=24/24
+[pilot_a_c95_s100] step 333 bce=0.000 id n/neu/inv=0.50/0.50/0.50 d8-14 neu=0.50 d20 neu=0.50 back neu=0.50 x1=1.00 swap=0.00 conv=0.00 sigma=nan rho=nan mult=1.00 nonfinite_splits=18/24
+[pilot_a_c95_s100] step 667 bce=0.001 id n/neu/inv=0.50/0.50/0.50 d8-14 neu=0.50 d20 neu=0.50 back neu=0.50 x1=1.00 swap=0.00 conv=0.00 sigma=nan rho=nan mult=1.00 nonfinite_splits=18/24
+[pilot_b_fp_c95_s100] step 667 bce=0.000 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.68 d20 neu=0.50 back neu=0.65 x1=1.00 swap=0.00 conv=0.00 sigma=3.58 rho=0.99 mult=1.05
+[pilot_a_c95_s102] step 667 bce=0.000 id n/neu/inv=0.50/0.50/0.50 d8-14 neu=0.50 d20 neu=0.50 back neu=0.50 x1=1.00 swap=0.00 conv=0.00 sigma=3.09 rho=1.47 mult=1.00 nonfinite_splits=0/24
+[pilot_b_fp_c95_s101] step 667 bce=0.001 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.75 d20 neu=0.50 back neu=0.64 x1=1.00 swap=0.00 conv=0.00 sigma=2.16 rho=1.00 mult=1.05
+[pilot_b_fp_c95_s102] step 667 bce=0.000 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.62 d20 neu=0.50 back neu=0.62 x1=1.00 swap=0.00 conv=0.00 sigma=2.50 rho=1.00 mult=1.05
+[pilot_a_c95_s100] step 1000 bce=0.000 id n/neu/inv=0.50/0.50/0.50 d8-14 neu=0.50 d20 neu=0.50 back neu=0.50 x1=0.50 swap=0.00 conv=0.00 sigma=nan rho=nan mult=1.00 nonfinite_splits=18/24
+[pilot_a_c95_s102] step 1000 bce=0.000 id n/neu/inv=0.50/0.50/0.50 d8-14 neu=0.50 d20 neu=0.50 back neu=0.50 x1=1.00 swap=0.00 conv=0.00 sigma=nan rho=nan mult=1.00 nonfinite_splits=18/24
+[pilot_b_fp_c95_s100] step 1000 bce=0.001 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.68 d20 neu=0.50 back neu=0.65 x1=1.00 swap=0.00 conv=0.00 sigma=4.45 rho=0.99 mult=1.05
+[pilot_a_c95_s100] step 1333 bce=0.002 id n/neu/inv=0.50/0.50/0.50 d8-14 neu=0.50 d20 neu=0.50 back neu=0.55 x1=1.00 swap=0.00 conv=0.00 sigma=nan rho=nan mult=1.00 nonfinite_splits=12/24
+[pilot_a_c95_s102] step 1333 bce=0.000 id n/neu/inv=0.50/0.50/0.50 d8-14 neu=0.50 d20 neu=0.50 back neu=0.50 x1=1.00 swap=0.00 conv=0.00 sigma=nan rho=nan mult=1.00 nonfinite_splits=18/24
+[pilot_b_fp_c95_s102] step 1000 bce=0.002 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.83 d20 neu=0.50 back neu=0.73 x1=1.00 swap=0.00 conv=0.00 sigma=3.16 rho=1.01 mult=1.05
+[pilot_b_fp_c95_s101] step 1000 bce=0.000 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.68 d20 neu=0.50 back neu=0.67 x1=1.00 swap=0.00 conv=0.00 sigma=2.40 rho=0.99 mult=1.05
+[pilot_a_c95_s102] step 2000 bce=0.000 id n/neu/inv=0.50/0.50/0.50 d8-14 neu=0.50 d20 neu=0.50 back neu=0.50 x1=1.00 swap=0.00 conv=0.00 sigma=nan rho=nan mult=1.00 nonfinite_splits=20/24
+[pilot_a_c95_s100] step 2000 bce=0.000 id n/neu/inv=1.00/1.00/0.50 d8-14 neu=1.00 d20 neu=1.00 back neu=0.55 x1=1.00 swap=0.50 conv=0.00 sigma=8.90 rho=1.27 mult=1.00 nonfinite_splits=0/24
+[pilot_b_fp_c95_s100] step 1333 bce=0.000 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.62 d20 neu=0.50 back neu=0.66 x1=1.00 swap=0.00 conv=0.00 sigma=4.41 rho=0.99 mult=1.05
+[pilot_b_fp_c95_s101] step 1333 bce=0.000 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.50 d20 neu=0.50 back neu=0.60 x1=1.00 swap=0.00 conv=0.00 sigma=2.47 rho=0.99 mult=1.05
+[pilot_b_fp_c95_s102] step 1333 bce=0.001 id n/neu/inv=1.00/1.00/1.00 d8-14 neu=0.62 d20 neu=0.50 back neu=0.67 x1=1.00 swap=0.00 conv=0.00 sigma=2.86 rho=1.00 mult=1.05
