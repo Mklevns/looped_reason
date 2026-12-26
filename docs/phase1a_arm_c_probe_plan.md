@@ -54,3 +54,19 @@ Readings fixed in advance:
   10x growth comes after step 20.
 - The swap loss "adds to" instability if C's first non-finite step is earlier than A's on
   the same seed in clearly more than half of the seeds where either breaks.
+
+## Follow-up added after the first probe run (2026-12-25, exploratory)
+
+The first run showed every arm failing `cut_path` while Arm C passed the depth test with no
+leak. Cutting a cycle edge creates a node with no incoming edge, which training never
+showed, and the plan had not flagged that. One follow-up separates the two readings, with
+the reading fixed before running it (`diagnostics/phase1a_arm_c_cut_followup.py`):
+
+- `cut_neg`: unreachable examples, cut one edge 1 to 6 hops upstream of the destination
+  inside the destination's own cycle, which holds no source. Still unreachable.
+- `cut_pos`: reachable examples, cut the path edge 1 to depth hops upstream.
+
+If accuracy on `cut_neg` is within 0.10 of `cut_pos` and both are low, the wrong "reachable"
+answers come from the headless chain itself, and `cut_path` cannot speak to reachability.
+If `cut_neg` is >= 0.90 while `cut_pos` stays low, the model ignores a broken path and does
+not follow reachability.
